@@ -1,6 +1,6 @@
 
-const CACHE = 'dcr-gym-v55';
-const ASSETS = ['./index.html', './fitbit-overlay.js', './manifest.json', './Resources/icon-192.png', './Resources/icon-512.png'];
+const CACHE = 'dcr-gym-v56';
+const ASSETS = ['./index.html', './fitbit-overlay.js', './manifest.json', './Resources/icon-192.png', './Resources/icon-512.png', './Resources/apple-touch-icon.png', './Resources/icon-maskable-192.png', './Resources/icon-maskable-512.png', './Resources/favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
