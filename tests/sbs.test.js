@@ -49,7 +49,7 @@ try {
   const h=get('getHistory')();
   w.launchConfetti=()=>{};
   w.selectProgramFromBrowser('sbs');
-  assert(w.document.querySelector('#screen-workouts-browser').textContent.includes('Workout 1'));
+  assert(w.document.querySelector('#screen-workouts-browser').textContent.includes('Day 1'));
   assert(!w.document.querySelector('#screen-home .sbs-panel'));
   w.beginWorkout('sbs','sbs_s1');
   assert.equal(w.document.getElementById('wi-sbs_s1_0-0').value,'175');
