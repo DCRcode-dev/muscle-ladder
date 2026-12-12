@@ -2761,6 +2761,37 @@ button.hist-month-card:active { transform:scale(0.99); }
 .sbs-day{width:100%;min-height:54px;display:grid;align-items:center;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;border:0;border-top:1px solid var(--border);background:none;color:var(--text-primary);font-family:inherit;text-align:left;cursor:pointer}.sbs-day-num,.sbs-day small{color:var(--text-secondary)}
 
 
+/* Training hub and previews: visual hierarchy, not form rows. */
+.sbs-hub{--training-ink:#17392d;--training-soft:#e6eee2}
+.training-hero.sbs-start-card{overflow:hidden;background:linear-gradient(145deg,#eef3e7,#dceadf);color:#17392d;border:1px solid #c5d6c9;border-radius:24px;padding:16px;box-shadow:0 6px 18px #294f3421}
+.training-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(55px,24%);align-items:center;gap:6px}
+.training-hero .sbs-eyebrow{color:#385a48;font-weight:700;letter-spacing:.07em}
+.training-hero h2{font-family:var(--font-hero);font-size:clamp(1.36rem,6.3vw,2.15rem);line-height:1.05;overflow-wrap:anywhere}
+.training-art{width:100%;max-width:116px;height:auto;display:block;color:#285843}
+.training-hero .sbs-main-lifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.training-hero .sbs-main-lifts li{display:flex;flex-direction:column;gap:4px;background:#fbfdf9;border:1px solid #d2e0d5;border-radius:13px;padding:9px 10px;min-width:0;font-size:.82rem;overflow-wrap:anywhere}
+.training-hero .sbs-main-lifts strong{font-size:1.16rem;line-height:1.12;white-space:normal;color:#204b39}
+.training-hero .sbs-main-lifts strong[data-unset]{font-size:.81rem}
+.training-hero>.btn,.workout-preview .preview-start{background:#24543e;color:#fff;border:1px solid #24543e;min-height:48px;width:100%;font-weight:730;box-shadow:none;border-radius:13px}
+.training-hero .sbs-actions .btn{color:#274b3a}
+.training-week{margin:16px 0 12px}.training-week-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.training-week-head h2{font-size:1rem;margin:0;color:var(--text-primary)}.training-week-head span{font-size:.82rem;color:var(--text-secondary)}
+.training-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.training-day{display:grid;justify-items:center;align-content:center;gap:2px;min-height:53px;min-width:0;padding:4px 2px;border:1px solid #d8ded4;border-radius:11px;background:#f5f5ef;color:#354839;font:inherit;cursor:pointer}
+.training-day span:first-child{font-size:.64rem;font-weight:680}.training-day span:last-child{font-weight:780}.training-day[data-state=complete]{background:#e2eddf;color:#26513a;border-color:#b9d1bb}.training-day[data-state=next]{background:#2b5e45;color:#fff;border-color:#2b5e45}.training-day[data-state=skipped]{border-style:dashed}
+.training-day:focus-visible,.workout-preview button:focus-visible{outline:2px solid #805130;outline-offset:2px}
+.bottom-sheet:has(.workout-preview){max-height:82dvh;overscroll-behavior:contain;padding-bottom:0}
+.workout-preview{padding-top:4px;color:var(--text-primary)}
+.preview-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(54px,24%);align-items:center;gap:6px;background:#e6eee2;color:#17392d;padding:13px;border-radius:17px}
+.preview-hero h2{font-family:var(--font-hero);font-size:clamp(1.32rem,5.5vw,2rem);line-height:1.08;margin:4px 0;overflow-wrap:anywhere}.preview-kicker,.preview-count{font-size:.78rem;color:#345742;font-weight:700;margin:0}
+.preview-muscles{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 8px}.preview-muscles span{background:#f0eee6;color:#3d513e;border-radius:20px;padding:4px 9px;font-size:.76rem;font-weight:650}
+.preview-moves{display:grid;gap:5px;list-style:none;margin:9px 0 12px;padding:0}.preview-moves li{display:grid;grid-template-columns:37px minmax(0,1fr);align-items:center;gap:9px;background:var(--surface,var(--bg));border:1px solid var(--border);border-radius:11px;min-height:49px;padding:5px 9px}
+.preview-moves strong{display:block;font-size:.94rem;line-height:1.25;overflow-wrap:anywhere}.preview-moves small{display:block;color:var(--text-secondary);font-size:.76rem;line-height:1.2;margin-top:2px}.preview-moves .training-art{width:34px}
+.preview-footer{position:sticky;bottom:0;z-index:1;background:var(--surface,var(--bg));padding:6px 0 max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.preview-footer .btn{min-height:48px;margin:0}.preview-footer .btn-sheet-ghost{padding-inline:12px}
+@media(max-width:340px){.training-hero.sbs-start-card{padding:12px}.training-days{gap:4px}.preview-hero{padding:10px}}
+
+
 </style>
 </head>
 <body>
@@ -2958,7 +2989,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3084,7 +3115,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3187,7 +3218,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3265,7 +3296,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3368,7 +3399,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3487,7 +3518,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3597,7 +3628,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3716,7 +3747,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3819,7 +3850,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -3929,7 +3960,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4007,7 +4038,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4103,7 +4134,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4165,7 +4196,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4284,7 +4315,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4380,7 +4411,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4483,7 +4514,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4602,7 +4633,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4657,7 +4688,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4753,7 +4784,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4815,7 +4846,7 @@ const PROGRAMS = [
           },
                     {
             id: "cable_crunch", name: "Cable Crunch", superset: null,
-            warmupSets: "0–1", workingSets: 3, reps: "10",
+            warmupSets: "0–1", workingSets: 3, reps: "12–15",
             rest: "1–2 min",
             substitutions: ["Machine Crunch", "Plate-Weighted Decline Sit-Up"],
             notes: ""
@@ -4948,7 +4979,7 @@ const PROGRAMS = [
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
-            "reps": "8–12",
+            "reps": "12–15",
             "rest": "60 sec",
             "substitutions": [
               "Ab Wheel Rollout",
@@ -5176,7 +5207,7 @@ const PROGRAMS = [
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
-            "reps": "8–12",
+            "reps": "12–15",
             "rest": "60 sec",
             "substitutions": [
               "Ab Wheel Rollout",
@@ -6155,10 +6186,12 @@ const LS = {
     if (IS_PREVIEW) { (window.__dcr_preview_store = window.__dcr_preview_store || {})[k] = JSON.stringify(v); return; }
     try {
       localStorage.setItem(k, JSON.stringify(v));
+      return true;
     } catch(e) {
       if (!window.__dcr_sandbox_store) window.__dcr_sandbox_store = {};
       window.__dcr_sandbox_store[k] = v;
       console.warn('[DCR Gym Shell] Storage write trapped, isolated to memory sandbox', e);
+      return false;
     }
   },
   remove(k) {
@@ -6236,7 +6269,7 @@ function saveHistory(h, opts) {
   // history himself). Anything else is a bug, so the old copy is kept and nothing is written.
   if (!(opts && opts.allowDrop)) {
     const cur = LS.get('dcrgym_history', []);
-    if (Array.isArray(cur) && arr.length < cur.length) {
+    if (Array.isArray(cur) && cur.length) {
       const keep = new Set(arr.map(w => String(w && w.id)));
       const del = new Set((LS.get('dcrgym_deleted_ids', []) || []).map(String));
       const lost = cur.filter(w => w && w.id != null && !keep.has(String(w.id)) && !del.has(String(w.id)) && !del.has(String(w.endTime)));
@@ -6247,9 +6280,11 @@ function saveHistory(h, opts) {
       }
     }
   }
-  LS.set('dcrgym_history', arr);
+  // Keep the vault as a second write, but don't acknowledge a blocked
+  // persistent history write as a completed workout on the live app.
+  const durable = LS.set('dcrgym_history', arr);
   idbSet('dcrgym_history', arr);
-  return true;
+  return durable !== false;
 }
 function getNotes() { return LS.get('dcrgym_notes', {}); }
 function saveNotes(n) { LS.set('dcrgym_notes', n); idbSet('dcrgym_notes', n); }
@@ -6301,7 +6336,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.03 · ota-44 · ladder-icon-palette';
+const APP_BUILD = '2026.12.12 · ota-45 · workout-and-backup-fixes';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -6703,7 +6738,7 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           const actualName=last?last._name||resolveWorkoutSetExName(w,key,sets):null;
           const defaultWhenTrained=old.defaultNames?.[key]||sbsName(key,state);
           if(actualName&&!sbsSameExercise(actualName,defaultWhenTrained))continue;
-          const logged=last && !last._deleted && !last._removed && !old.notFailure?.[key] && !(last.rir>0) ? Number(last.r):null;
+          const logged=(old.inferSetCompletion ? sbsLoggedFinalSet(sets) : last && !last._deleted && !last._removed) && !old.notFailure?.[key] && !(last.rir>0) ? Number(last.r):null;
           if(!lift||!wave)continue;
           if(!lift.tmLb){
             // On an unrecognized lift, learn only from an entered same-exercise working set.
@@ -6906,25 +6941,45 @@ function sbsDeloadNotice(week){
   if([7,14,21].includes(week))return 'Deload week: no rep targets, no sets to failure.';
   return '';
 }
+function trainingGlyph(kind='bar', small=false){
+  const glyphs={
+    bar:'<path d="M15 32h34" stroke="#37614c" stroke-width="4"/><rect x="11" y="21" width="9" height="22" rx="3" fill="#547e62"/><rect x="44" y="21" width="9" height="22" rx="3" fill="#547e62"/><rect x="8" y="25" width="6" height="14" rx="2" fill="#294c39"/><rect x="50" y="25" width="6" height="14" rx="2" fill="#294c39"/>',
+    dumbbell:'<g transform="rotate(-24 32 32)"><path d="M18 32h28" stroke="#416952" stroke-width="5"/><rect x="12" y="23" width="10" height="18" rx="3" fill="#487458"/><rect x="42" y="23" width="10" height="18" rx="3" fill="#487458"/><path d="M13 27h7m24 0h7" stroke="#bed1ba" stroke-width="2" stroke-linecap="round"/></g>',
+    cable:'<path d="M15 45V18h25v12m0 0 8 8m-8-8-8 8M10 45h17" fill="none" stroke="#39644c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="18" r="4" fill="#7fa586"/>',
+    body:'<circle cx="46" cy="21" r="5" fill="#436a52"/><path d="M12 41h41m-11-9-13 4-10-8m16 6 4 7" fill="none" stroke="#436a52" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  return `<svg class="training-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="${small?2:3}" y="${small?2:3}" width="${small?60:58}" height="${small?60:58}" rx="${small?17:20}" fill="${small?'#e5eee1':'#c6ddcb'}"/><ellipse cx="32" cy="48" rx="22" ry="4" fill="#a6c5ac"/>${glyphs[kind]||glyphs.bar}</svg>`;
+}
+function trainingGlyphKind(name){
+  if(/cable|pulldown|pulley|machine/i.test(name))return 'cable';
+  if(/dumbbell/i.test(name))return 'dumbbell';
+  if(/dragon flag|plank|push.up|pull.up|bodyweight|dip/i.test(name))return 'body';
+  return 'bar';
+}
 function sbsProgramControls(){
   const state=sbsAutoInitialize(), prog=getProgramById(SBS_ID), p=sbsReplay(undefined,state), session=prog.sessions[p.day-1];
-
-  if(p.finished)return `<section class="sbs-panel sbs-start-card"><h2>Cycle complete</h2>${sbsCycleChanges(p)}<button class="btn btn-primary" onclick="sbsRestart(false)">Start a new cycle</button></section>`;
-  const moves=[0,1].map(i=>{const k=session.id+'_'+i,n=sbsName(k,state),q=sbsPrescribe(k,p.week,p,n);return `<li><span>${escHtml(n)}</span><strong>${q.load>0?sbsDisplayUnit(q.load)+' '+getWeightUnit():'Set during workout'}</strong></li>`;}).join('');
-  return `<section class="sbs-panel sbs-start-card"><span class="sbs-eyebrow">${sbsPhase(p.week)}</span><h2>Day ${p.day} · ${escHtml(session.name)}</h2><ul class="sbs-main-lifts">${moves}</ul>${sbsDeloadNotice(p.week)?'<p>'+sbsDeloadNotice(p.week)+'</p>':''}
-    <button class="btn btn-primary" onclick="startWorkoutFromHome('sbs','${session.id}')">Start workout</button>
-    <div class="sbs-actions"><button class="btn btn-sheet-ghost" onclick="sbsOpenSetup()">SBS settings</button><button class="btn btn-sheet-ghost" onclick="sbsSkip()">Skip workout</button></div></section>`;
+  if(p.finished)return `<section class="sbs-panel sbs-start-card training-hero"><h2>Cycle complete</h2>${sbsCycleChanges(p)}<button class="btn btn-primary" onclick="sbsRestart(false)">Start a new cycle</button></section>`;
+  const moves=[0,1].map(i=>{const k=session.id+'_'+i,n=sbsName(k,state),q=sbsPrescribe(k,p.week,p,n);const has=q.load>0;return `<li><span>${escHtml(n)}</span><strong${has?'':' data-unset'}>${has?sbsDisplayUnit(q.load)+' '+getWeightUnit():'Set during workout'}</strong></li>`;}).join('');
+  const notice=sbsDeloadNotice(p.week);
+  return `<section class="sbs-panel sbs-start-card training-hero"><div class="training-top"><div><span class="sbs-eyebrow">${sbsPhase(p.week)}</span><h2>Day ${p.day} · ${escHtml(session.name)}</h2></div>${trainingGlyph(trainingGlyphKind(session.exercises[0].name))}</div><ul class="sbs-main-lifts" aria-label="Main lifts">${moves}</ul>${notice?'<p>'+notice+'</p>':''}
+    <button class="btn btn-primary" type="button" onclick="startWorkoutFromHome('sbs','${session.id}')">Start workout</button>
+    <div class="sbs-actions"><button class="btn btn-sheet-ghost" type="button" onclick="sbsOpenSetup()">SBS settings</button><button class="btn btn-sheet-ghost" type="button" onclick="sbsSkip()">Skip workout</button></div></section>`;
 }
 function sbsWorkoutsView(){
   const prog=getProgramById(SBS_ID), p=sbsReplay(), days=p.historyForWeek[p.week]||[];
-  const row=(x,i)=>{
-    const state=days.find(w=>w.sessionId===x.id), status=state?(state._sbsSkipped?'Skipped':'Complete'):i===p.day-1&&!p.finished?'Next':'';
-    return `<button type="button" class="sbs-day" aria-label="Preview Day ${i+1}: ${escAttr(x.name)}${status?', '+status:''}" onclick="previewSession('sbs','${x.id}')"><span class="sbs-day-num">${i+1}</span><span>${escHtml(x.name)}</span><small>${status||'Preview'} ›</small></button>`;
-  };
+  const statuses=prog.sessions.map((x,i)=>{
+    const entry=days.find(w=>w.sessionId===x.id);
+    return entry?(entry._sbsSkipped?'Skipped':'Complete'):i===p.day-1&&!p.finished?'Next':'Preview';
+  });
+  const done=statuses.filter(x=>x==='Complete').length;
+  const name=(x,i)=>`Preview Day ${i+1}: ${escAttr(x.name)}, ${statuses[i]}`;
+  const top=(x,i)=>`<button type="button" class="training-day" data-state="${statuses[i].toLowerCase()}" aria-label="${name(x,i)}" onclick="previewSession('sbs','${x.id}')"><span aria-hidden="true">Day</span><span aria-hidden="true">${statuses[i]==='Complete'?'✓':i+1}</span></button>`;
+  const row=(x,i)=>`<button type="button" class="sbs-day" aria-label="${name(x,i)}" onclick="previewSession('sbs','${x.id}')"><span class="sbs-day-num">${i+1}</span><span>${escHtml(x.name)}</span><small>${statuses[i]}</small></button>`;
   return `<div class="screen-content sbs-hub">
-    <div class="sbs-hub-heading"><div><span class="sbs-eyebrow">Training program</span><h1>SBS Hypertrophy</h1></div><button class="btn btn-sheet-ghost" onclick="Maps('prog')">Change</button></div>
+    <div class="sbs-hub-heading"><div><span class="sbs-eyebrow">Training program</span><h1>SBS Hypertrophy</h1></div><button class="btn btn-sheet-ghost" type="button" onclick="Maps('prog')">Change</button></div>
     ${sbsProgramControls()}
-    <details class="sbs-schedule"><summary>Weekly schedule <span>5 days</span></summary>${prog.sessions.map(row).join('')}</details>
+    <section class="training-week" aria-labelledby="training-week-title"><div class="training-week-head"><h2 id="training-week-title">This week</h2><span>${done} of ${prog.sessions.length} complete</span></div><div class="training-days">${prog.sessions.map(top).join('')}</div></section>
+    <details class="sbs-schedule"><summary>Weekly schedule <span>${prog.sessions.length} days</span></summary>${prog.sessions.map(row).join('')}</details>
     </div>`;
 }
 function sbsCycleChanges(p){
@@ -7064,13 +7119,17 @@ function sbsRest(key){
   return s.slotRest?.[key]?.seconds??s.rest?.[k]??{main:120,back:90,other:60}[k];
 }
 function sbsRtfMap(){return ST.sbsNotFailure ||= {};}
-function sbsSetNotFailure(key,on){sbsRtfMap()[key]=on;saveNow();sbsRefreshFeedback(key);}
+function sbsLoggedFinalSet(sets) {
+  // A missed rep target is still a result; an unlogged set is incomplete.
+  if (![0,1,2,3].every(i => sets?.[i] && Number(sets[i].r)>0 && !sets[i]._deleted && !sets[i]._removed)) return null;
+  return sets[3];
+}
 function sbsResultText(a){return `Target ${a.target} · Logged ${a.actual} · ${a.diff>0?'+':''}${a.diff} reps · TM ${a.tmBefore.toFixed(2)} → ${a.tmAfter.toFixed(2)} lb (${a.pct===0?'no change':(a.pct>0?'+':'')+(a.pct*100).toFixed(2)+'%'})`;}
 function sbsRefreshFeedback(key) {
   const box=document.getElementById('sbs-feedback-'+key);
   if(!box)return;
-  const last=ST.workoutSets?.[key]?.[3];
-  if(!last?.r){box.textContent='';return;}
+  const sets=ST.workoutSets?.[key], last=sbsLoggedFinalSet(sets);
+  if(!last){box.textContent=sets?.[3]?.r?'Incomplete set log. No training max change.':'';return;}
   if(ST.isBackdated){box.textContent='Saved to history only. Training max unchanged.';return;}
   if(!sbsSameExercise(last._name||liveExName(key,sbsSlot(key).ex),sbsName(key))){
     box.textContent='Backup set logged. Original training max unchanged.';return;
@@ -7109,7 +7168,7 @@ function sbsPrepareLog(state,entry,histBefore,notFailure,isBackdated=ST.isBackda
   state.tmDeltasByWorkout[entry.id]={...old,cycle:old?.cycle||state.cycleNumber,sessionId:entry.sessionId,
     defaultNames:old?.defaultNames||Object.fromEntries([0,1].map(i=>[entry.sessionId+'_'+i,sbsName(entry.sessionId+'_'+i,state)])),
     equipment:{...(old?.equipment||{}),...(equipment||{})},
-    notFailure:{...(notFailure||old?.notFailure||{})},updatedAt:Date.now(),
+    notFailure:{...(notFailure||old?.notFailure||{})},inferSetCompletion:old?!!old.inferSetCompletion:true,updatedAt:Date.now(),
     assignedWeek:old?old.assignedWeek:(isBackdated?null:week),
     historyOnly:old?.historyOnly??(!old&&(isBackdated||staleCycle)),
     duplicate:old?.duplicate??(!isBackdated&&!old?.historyOnly&&alreadyCompleted)};
@@ -7327,6 +7386,7 @@ function effSetCount(key, ex) {
 }
 function effReps(key, ex) {
   if (ST.currentProgram===SBS_ID) { const wave=sbsWaveFor(key,sbsLiveWeek()); if(wave)return wave.target===null?String(wave.normal):wave.normal+'–'+wave.target; }
+  if ((ex || key?.startsWith('add_')) && normalizeEx(liveExName(key, ex)) === 'cable crunch') return '12–15';
   if (key && key.indexOf('add_') === 0) {
     const a = additionByKey(key);
     return a ? a.reps : '8–10';
@@ -7644,7 +7704,7 @@ function archiveWorkoutToHistory(snapshot) {
         const s=sbsState();sbsPrepareLog(s,hist[idx],getHistory(),snapshot.sbsNotFailure,!!snapshot.isBackdated,snapshot.sbsEquipment||{},snapshot.sbsPlan||null);
         if(!saveHistory(hist))return false;
         sbsPersistReplay(s,hist);
-      } else saveHistory(hist);
+      } else if(!saveHistory(hist))return false;
       bgSyncToSheets(hist[idx]).catch(() => {});
       return true;
     }
@@ -7681,7 +7741,7 @@ function archiveWorkoutToHistory(snapshot) {
     const s=sbsState();sbsPrepareLog(s,entry,getHistory(),snapshot.sbsNotFailure,!!snapshot.isBackdated,snapshot.sbsEquipment||{},snapshot.sbsPlan||null);
     if(!saveHistory(hist))return false;
     sbsPersistReplay(s,hist);
-  } else saveHistory(hist);
+  } else if(!saveHistory(hist))return false;
   bgSyncToSheets(entry).catch(() => {});
   return true;
 }
@@ -8683,15 +8743,16 @@ function setDisplayUnit(u) {
 function syncHealth() {
   const s = getSettings();
   if (!s.sheets) return null;
-  const last = LS.get('dcrgym_last_sync', 0);
+  const last = LS.get('dcrgym_last_backup_saved', 0);
   const q = (LS.get('dcrgym_sync_queue', []) || []).length;
   const stale = !last || (Date.now() - last > 24 * 3600 * 1000);
-  const err = ST.lastCloudSyncError && ST.lastCloudSyncError !== 'offline' && ST.lastCloudSyncError !== 'timed out' && ST.lastCloudSyncError !== BACKUP_FULL_MSG ? ST.lastCloudSyncError : null;
+  const err = ST.lastCloudSyncError && ST.lastCloudSyncError !== 'offline' && ST.lastCloudSyncError !== 'timed out' ? ST.lastCloudSyncError : null;
   if (!stale && !q && !err) return null;
-  const parts = ['Backup ' + (last ? 'last ' + syncRelTime(last) : 'never ran')];
+  const parts = [last ? 'Backup saved ' + syncRelTime(last) : 'Backup save not yet confirmed'];
   if (q) parts.push(q + ' waiting');
   if (err && /auth|sign/i.test(err)) parts.push('needs Google re-authorization');
-  else if (err === SYNC_KEY_MSG) parts.push('sync key missing');   // ota-36
+  else if (err === SYNC_KEY_MSG) parts.push('sync key missing');
+  else if (err === BACKUP_FULL_MSG) parts.push('restore copy not saved');   // ota-36
   return { text: parts.join(' · '), stale, queued: q, err };
 }
 function syncBadgeHTML() {
@@ -8721,7 +8782,7 @@ function syncResultLines(d) {
   lines.push(d.rowsOk ? 'Workout rows: up to date in the Sheet' : (d.rowsPending ? `Workout rows: ${d.rowsPending} still to send` : 'Workout rows: not sent'));
   const full = !d.stateOk && (d.stateErr === BACKUP_FULL_MSG || d.err === BACKUP_FULL_MSG);
   const keyErr = d.err === SYNC_KEY_MSG || d.stateErr === SYNC_KEY_MSG;
-  lines.push(d.stateOk ? 'Restore backup: saved' : full ? 'Restore backup: not saved. The Google script\'s backup cell is full and needs the script update. Your workouts are safe in the Sheet and on this phone.' : keyErr ? 'Restore backup: waiting for the sync key' : 'Restore backup: not saved' + (d.stateErr ? ' (' + escHtml(d.stateErr) + ')' : ''));
+  lines.push(d.stateOk ? 'Restore backup: saved' : full ? 'Restore backup: not saved. The Google script\'s backup cell is full and needs the script update. ' + (d.rowsOk ? 'Workout rows were confirmed separately.' : 'Workout rows are not confirmed. Export history as JSON before using Recover.') : keyErr ? 'Restore backup: waiting for the sync key' : 'Restore backup: not saved' + (d.stateErr ? ' (' + escHtml(d.stateErr) + ')' : ''));
   if (keyErr) lines.push('Cloud: this phone isn\'t paired with the script yet. Everything stays on this phone and waits.');
   else if (d.err && !full) lines.push('Cloud says: ' + escHtml(d.err));
   const km = syncKeyLine(); if (km) lines.push(km);
@@ -10783,7 +10844,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
           onclick="${isLogged ? `unlogSet('${key}',${si},${i})` : `logSet('${key}',${si},${i})`}">${isLogged ? checkSVG() : UI_ICON.arrow}</button>
       </div>
     </div>
-    ${sbsTarget!=null&&si===3?`<div class="sbs-inline sbs-last-set"><div><strong>Set 4 target · ${sbsTarget} reps</strong><small>Stop when good form breaks.</small></div><label class="sbs-effort"><input type="checkbox" ${sbsRtfMap()[key]?'checked':''} onchange="sbsSetNotFailure('${key}',this.checked)"><span>Stopped early</span></label><div id="sbs-feedback-${key}" aria-live="polite"></div></div>`:''}
+    ${sbsTarget!=null&&si===3?`<div class="sbs-inline sbs-last-set"><div><strong>Set 4 target · ${sbsTarget} reps</strong><small>Stop when good form breaks.</small></div><div id="sbs-feedback-${key}" aria-live="polite"></div></div>`:''}
     ${sbsQ?.up&&si===0?`<div class="sbs-inline">↑ Up from last time</div>`:''}
     ${sbsQ?.backup&&si===0?sbsBackupLine(key,displayName,sbsQ.backup):sbsQ?.unseeded&&si===0?'<div class="sbs-inline">No matching sets yet. Log the weight you use and SBS will learn it.</div>':''}
     ${prHtml}
@@ -12357,7 +12418,7 @@ function startWorkoutFromHome(progId, sessId) {
       cancelLabel: 'Not now',
       onConfirm: () => resumeWorkout(),
       onSecondary: () => {
-        archiveWorkoutToHistory(existing);
+        if(!archiveWorkoutToHistory(existing))return showToastMsg('Could not save the workout. Your draft was kept.');
         LS.remove('dcrgym_current_workout');
         beginWorkout(progId, sessId);
       },
@@ -12372,7 +12433,7 @@ function startWorkoutFromHome(progId, sessId) {
       confirmLabel: 'Start new workout',
       cancelLabel: 'Keep current',
       onConfirm: () => {
-        archiveWorkoutToHistory(existing);
+        if(!archiveWorkoutToHistory(existing))return showToastMsg('Could not save the workout. Your draft was kept.');
         LS.remove('dcrgym_current_workout');
         beginWorkout(progId, sessId);
       },
@@ -12562,7 +12623,7 @@ function confirmDeleteDraftWorkout() {
 function archiveAndExitSavedWorkout() {
   closeSheet(true);
   const saved = LS.get('dcrgym_current_workout');
-  if (saved) archiveWorkoutToHistory(saved);
+  if (saved?.sets && Object.values(saved.sets).some(arr=>Array.isArray(arr)&&arr.some(set=>set?.r>0)) && !archiveWorkoutToHistory(saved))return showToastMsg('Could not save the workout. Your draft was kept.');
   LS.remove('dcrgym_current_workout');
   renderHome();
 }
@@ -12635,7 +12696,7 @@ function promptConfirmDeleteLiveWorkout() {
 
 function saveAndExitLiveWorkout() {
   closeSheet(false);
-  archiveWorkoutToHistory(buildWorkoutPayload());
+  if(!archiveWorkoutToHistory(buildWorkoutPayload()))return showToastMsg('Could not save the workout. Your draft was kept.');
   _cleanExitWorkout(false);
 }
 
@@ -12815,10 +12876,8 @@ function commitWorkout() {
     sbsReplay(hist,sbsCandidate); // compute before history write; only persist if that write succeeds
   }
   const stored=saveHistory(hist);
-  if(sbsCandidate){
-    if(!stored){showToastMsg('Workout could not be saved safely. Your draft is intact.');return;}
-    sbsPersistReplay(sbsCandidate,hist);
-  }
+  if(!stored){showToastMsg('Workout could not be saved safely. Your draft is intact.');return;}
+  if(sbsCandidate) sbsPersistReplay(sbsCandidate,hist);
   LS.remove('dcrgym_current_workout');
   // Workout is committed: block any in-flight saveNow (pending draft/save debounce,
   // visibilitychange, pagehide) from re-creating the snapshot — otherwise the
@@ -13800,7 +13859,7 @@ function editCompletedWorkout(workoutId) {
       cancelLabel: 'Cancel',
       destructive: true,
       onConfirm: () => {
-        archiveWorkoutToHistory(existing);
+        if(!archiveWorkoutToHistory(existing))return showToastMsg('Could not save the workout. Your draft was kept.');
         LS.remove('dcrgym_current_workout');
         proceed();
       }
@@ -13904,7 +13963,7 @@ function clickOpenCalDay(timestamp, dateStr) {
       cancelLabel: 'Cancel',
       destructive: true,
       onConfirm: () => {
-        archiveWorkoutToHistory(existing);
+        if(!archiveWorkoutToHistory(existing))return showToastMsg('Could not save the workout. Your draft was kept.');
         LS.remove('dcrgym_current_workout');
         proceed();
       }
@@ -14402,7 +14461,7 @@ function renderMeasurementListHTML() {
 function openAddMeasurementModal() {
   const list = getMeasurements();
   const nextNum = list.length + 1;
-  const todayStr = '2026-08-25';
+  const todayStr = localDateKey(Date.now());
   
   openSheet(`
     <div style="padding:16px">
@@ -14413,7 +14472,7 @@ function openAddMeasurementModal() {
           <input id="m-title" type="text" value="Measurement #${nextNum}" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:var(--fs-md)">
         </div>
         <div>
-          <label style="display:block;font-weight:600;margin-bottom:2px">Date (Call out: August 25, 2026)</label>
+          <label style="display:block;font-weight:600;margin-bottom:2px">Date</label>
           <input id="m-date" type="date" value="${todayStr}" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:var(--fs-md)">
         </div>
         <div class="grid-2">
@@ -14458,7 +14517,7 @@ function openAddMeasurementModal() {
 
 function saveNewMeasurementModal() {
   const title = (document.getElementById('m-title')?.value || '').trim() || 'Measurement';
-  const date = document.getElementById('m-date')?.value || '2026-08-25';
+  const date = document.getElementById('m-date')?.value || localDateKey(Date.now());
   const parts = date.split('-');
   const displayDate = `${parts[2] || '25'}-${parts[1] || '08'}-${(parts[0] || '2026').slice(2)} (${date})`;
 
@@ -14787,44 +14846,24 @@ function previewSession(progId, sessId) {
   const prog = PROGRAMS.find(p => p.id === progId);
   const sess = prog && prog.sessions.find(s => s.id === sessId);
   if (!sess) return;
-
-  const previewName=(ex,i)=>progId===SBS_ID?sbsName(sessId+'_'+i):stripSuperset(ex.name);
-  const musclesInSession = [...new Set(sess.exercises.map((ex,i) => getMuscle(previewName(ex,i))).filter(m => m && m !== 'Other'))];
-  const muscleChipsHTML = musclesInSession.map(muscle => {
-    const c = MUSCLE_COLORS[muscle] || { bg: 'rgba(240,78,35,0.12)', color: 'var(--accent-kinetic)' };
-    return `<span style="font-size:var(--fs-xs);font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:${c.bg};color:${c.color};display:inline-block;">${muscle}</span>`;
-  }).join('');
-
-  const exList = sess.exercises.map((ex, i) => {
-    const name = previewName(ex,i);
-    return `
-      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:0.5px solid rgba(42,36,33,0.06);font-size:var(--fs-md);color:var(--text-primary);font-weight:500;">
-        <span style="width:20px;height:20px;border-radius:50%;background:rgba(42,36,33,0.05);color:var(--text-tertiary);font-size:var(--fs-xs);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</span>
-        <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</span>
-      </div>
-    `;
-  }).join('');
-
+  const sbs=prog.id===SBS_ID;
+  const moves=sess.exercises.map((ex,i)=>({
+    name:sbs?sbsName(sess.id+'_'+i):stripSuperset(ex.name),
+    meta:sbs&&sbsWaveFor(sess.id+'_'+i,1)?'Programmed lift':Number(ex.workingSets)>0&&ex.reps?`${ex.workingSets} sets · ${ex.reps} reps`:''
+  }));
+  const muscles=[...new Set(moves.map(ex=>getMuscle(ex.name)).filter(m=>m&&m!=='Other'))];
+  const muscleChips=muscles.map(m=>`<span>${escHtml(m)}</span>`).join('');
+  const rows=moves.map(ex=>`<li>${trainingGlyph(trainingGlyphKind(ex.name),true)}<div><strong>${escHtml(ex.name)}</strong>${ex.meta?`<small>${escHtml(ex.meta)}</small>`:''}</div></li>`).join('');
   openSheet(`
-    <div style="max-height:54vh;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;">
-      <div style="margin-bottom:8px;flex-shrink:0;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
-          <span style="font-size:var(--fs-xs);font-family:var(--font-mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tertiary);">${prog ? prog.name : 'Workout Plan'}</span>
-          <span style="font-size:var(--fs-xs);font-family:var(--font-mono);color:var(--text-tertiary);">${sess.exercises.length} Exercises</span>
-        </div>
-        <div style="font-family:var(--font-hero);font-style:italic;font-size:var(--fs-xl);font-weight:600;color:var(--text-primary);line-height:1.2;margin-bottom:6px;">${sess.name}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;">
-          ${muscleChipsHTML}
-        </div>
+    <section class="workout-preview" aria-labelledby="preview-session-title">
+      <header class="preview-hero"><div><p class="preview-kicker">${escHtml(prog.name)}</p><h2 id="preview-session-title">${escHtml(sess.name)}</h2><p class="preview-count">${moves.length} ${moves.length===1?'exercise':'exercises'}</p></div>${trainingGlyph(trainingGlyphKind(moves[0]?.name||''))}</header>
+      ${muscles.length?`<div class="preview-muscles" aria-label="Muscle groups">${muscleChips}</div>`:''}
+      <ol class="preview-moves" aria-label="Exercises in order">${rows}</ol>
+      <div class="preview-footer">
+        <button class="btn btn-primary preview-start" type="button" onclick="closeSheet(false);startWorkoutFromHome('${escAttr(prog.id)}','${escAttr(sess.id)}')">Start workout</button>
+        <button class="btn btn-sheet-ghost" type="button" onclick="closeSheet()">Close</button>
       </div>
-      <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;margin-bottom:8px;-webkit-overflow-scrolling:touch;">
-        ${exList}
-      </div>
-      <div style="display:flex;gap:8px;padding-top:4px;flex-shrink:0;">
-        <button class="btn btn-primary" style="flex:1;font-size:var(--fs-md);padding:11px 14px;border-radius:12px;" onclick="closeSheet(false);startWorkoutFromHome('${progId}','${sessId}')">Start Workout</button>
-        <button class="btn btn-sheet-ghost" style="padding:11px 16px;border-radius:12px;font-size:var(--fs-md);" onclick="closeSheet()">Close</button>
-      </div>
-    </div>
+    </section>
   `);
 }
 
@@ -15897,7 +15936,7 @@ async function _drainSyncQueueOnce() {
           if (item.payload.action === 'syncWorkouts' && Array.isArray(item.payload.workouts)) {
             markRowsSynced(item.payload.workouts.map(w => w && w.id));
           }
-          if (item.payload.action === 'saveState') LS.remove('dcrgym_backup_blocked');
+          if (item.payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
           done.add(sentKey(item));
           continue;
         }
@@ -15925,12 +15964,14 @@ async function _drainSyncQueueOnce() {
 window.addEventListener('online', () => { if (!IS_PREVIEW) drainSyncQueue().catch(() => {}); });
 
 // ── JSON full-fidelity backup export ─────────────────────────────────────────
+function workoutExportSnapshot() {
+  return { version: 3, exportedAt: Date.now(), history: getHistory(), slotDefaults: getSlotDefaults(), customExercises: getCustomExercises(), measurements: getMeasurements(), workoutDraft: LS.get('dcrgym_current_workout', null) };
+}
 function exportJSON() {
-  const hist = getHistory();
-  const blob = new Blob([JSON.stringify({ version: 2, exportedAt: Date.now(), history: hist, slotDefaults: getSlotDefaults(), customExercises: getCustomExercises() }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(workoutExportSnapshot(), null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  const date = new Date().toISOString().slice(0, 10);
+  const date = localDateKey(Date.now());
   a.href = url; a.download = `dcrgym-backup-${date}.json`; a.click();
   URL.revokeObjectURL(url);
 }
@@ -15996,7 +16037,7 @@ async function postToSheets(payload) {
         LS.set('dcrgym_last_sync', Date.now());
         ST.lastCloudSyncError = null;
         ST._sheetsOkAt = Date.now();
-        if (payload.action === 'saveState') LS.remove('dcrgym_backup_blocked');
+        if (payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
         if (payload.action === 'syncWorkouts' && Array.isArray(payload.workouts)) {
           markRowsSynced(payload.workouts.map(w => w && w.id));
         }
@@ -16176,8 +16217,13 @@ async function runSyncNow() {
   if (IS_PREVIEW) return { stateOk: false, rowsOk: false, err: 'preview: cloud sync is off', added: 0 };
   const seedAdded = ensureSeedHistoryMerged();
   await probeSheetsServer();
-  const cloudAdded = await pullFromSheets();
+  const cloudAdded = ST.keyRefused ? 0 : await pullFromSheets();
   const added = seedAdded + cloudAdded;
+  if (ST.keyRefused) {
+    const d = { stateOk: false, rowsOk: false, err: SYNC_KEY_MSG, stateErr: SYNC_KEY_MSG, added, pushOk: false };
+    ST.lastSyncDetail = d;
+    return d;
+  }
   let pushOk = false;
   if (!ST.lastCloudSyncError) {
     await drainSyncQueue();

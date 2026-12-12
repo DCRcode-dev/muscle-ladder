@@ -1,5 +1,5 @@
 
-const CACHE = 'dcr-gym-v56';
+const CACHE = 'dcr-gym-v57';
 const ASSETS = ['./index.html', './fitbit-overlay.js', './manifest.json', './Resources/icon-192.png', './Resources/icon-512.png', './Resources/apple-touch-icon.png', './Resources/icon-maskable-192.png', './Resources/icon-maskable-512.png', './Resources/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    Promise.all(keys.filter(k => /^dcr-gym-v[0-9]+$/.test(k) && k !== CACHE).map(k => caches.delete(k)))
   ));
   self.clients.claim();
 });

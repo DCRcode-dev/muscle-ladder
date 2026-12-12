@@ -21,7 +21,12 @@ try {
     }
     assert.equal(s.exercises[4].name,['Cable Crunch','Dragon Flag','Seated Calf Raise','Cable Crunch','Dragon Flag'][i]);
   }
-  const oldPrograms=w.eval('PROGRAMS').slice(0,-1);
+  const oldPrograms=JSON.parse(JSON.stringify(w.eval('PROGRAMS').slice(0,-1)));
+  // Cable Crunch is the sole approved change to earlier prescriptions. Rebuild
+  // the baseline on this test copy so the original hash protects every other field.
+  const oldCrunches=oldPrograms.flatMap(p=>p.sessions.flatMap(s=>s.exercises.filter(e=>e.id==='cable_crunch')));
+  assert.equal(oldCrunches.length,20);
+  for(const e of oldCrunches){assert.equal(e.reps,'12–15'); e.reps='10';}
   const digest=crypto.createHash('sha256').update(JSON.stringify(oldPrograms)).digest('hex');
   assert.equal(digest,'ffe3804f8a7a8c88ec1afac0793b11837a4b7276ca872b03bbad246753fec4fc','previous program definitions must remain unchanged');
   const adj=(tm,actual,week,mult=1)=>{const v=w.sbsWaveFor(key,week);return w.sbsAdjust(tm,actual,v.target,v.isDeload,mult);};
@@ -58,6 +63,12 @@ try {
   assert(!w.document.querySelector('#excard-sbs_s1_0').textContent.includes('Moderate'));
   w.document.getElementById('ri-sbs_s1_0-3').value='14';
   w.logSet('sbs_s1_0',3,0,true);
+  assert(w.document.getElementById('sbs-feedback-sbs_s1_0').textContent.includes('Incomplete set log'));
+  for(let i=0;i<3;i++){
+    w.document.getElementById('ri-sbs_s1_0-'+i).value='10';
+    w.logSet('sbs_s1_0',i,0,true);
+  }
+  w.sbsRefreshFeedback('sbs_s1_0');
   assert(w.document.getElementById('sbs-feedback-sbs_s1_0').textContent.includes('252.50'));
   assert.equal(w.sbsState().perLift.sbs_s1_0.tmLb,250,'before save the preview may not mutate TM');
   w.commitWorkout();
