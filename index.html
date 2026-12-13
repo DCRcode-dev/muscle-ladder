@@ -7830,13 +7830,23 @@ function editRestFromMenu(key, exIdx) {
 function archiveWorkoutToHistory(snapshot) {
   if (!snapshot || !snapshot.sets) return false;
   const hasSets = Object.values(snapshot.sets).some(arr => Array.isArray(arr) && arr.some(s => s && s.r > 0));
-  if (!hasSets) return false;
+  if (!hasSets && !snapshot.editingWorkoutId) return false;
   const hist = getHistory();
   // ota-31 (C): an unfinished EDIT of an old workout goes back into that workout, never a new copy.
   if (snapshot.editingWorkoutId) {
-    const idx = hist.findIndex(w => String(w.id) === String(snapshot.editingWorkoutId));
+    const idx = hist.findIndex(w => String(w.id ?? w.endTime) === String(snapshot.editingWorkoutId));
     if (idx !== -1) {
-      hist[idx] = applyEditToEntry(hist[idx], { sets: snapshot.sets, notes: Object.assign({}, hist[idx].notes || {}, snapshot.notes || {}) });
+      const original = hist[idx];
+      const edited = { sets: snapshot.sets };
+      const duration = snapshot.durationSecs ?? snapshot.duration;
+      if (Number.isFinite(duration) && duration >= 0) edited.duration = duration;
+      if (Number.isFinite(snapshot.startTime) && snapshot.startTime > 0) edited.startTime = snapshot.startTime;
+      if (Number.isFinite(snapshot.workoutEnd) && snapshot.workoutEnd > 0) edited.endTime = snapshot.workoutEnd;
+      else if (edited.startTime !== undefined && edited.duration !== undefined) edited.endTime = edited.startTime + edited.duration * 1000;
+      for (const k of ['notes','travelMode','subs','subMeta','subSource','additions','completedCards']) {
+        if (Object.prototype.hasOwnProperty.call(snapshot, k) && snapshot[k] != null) edited[k] = snapshot[k];
+      }
+      hist[idx] = applyEditToEntry(original, edited);
       if(hist[idx].programId===SBS_ID) {
         const s=sbsState();sbsPrepareLog(s,hist[idx],getHistory(),snapshot.sbsNotFailure,!!snapshot.isBackdated,snapshot.sbsEquipment||{},snapshot.sbsPlan||null);
         if(!saveHistory(hist))return false;
@@ -7845,6 +7855,8 @@ function archiveWorkoutToHistory(snapshot) {
       bgSyncToSheets(hist[idx]).catch(() => {});
       return true;
     }
+    // Missing original: don't turn the edit into a new workout or discard its draft.
+    return false;
   }
   // ota-31 (C): same sets already saved → don't save them a second time.
   const same = findSameSetsWorkout(hist, snapshot.sets, null);
@@ -12741,12 +12753,24 @@ function startWorkoutFromHome(progId, sessId) {
     Object.values(existing.sets).some(arr => Array.isArray(arr) && arr.some(s => s && s.r > 0));
   const isPast = existing && (existing.editingWorkoutId || existing.isBackdated);
 
+  if (existing?.editingWorkoutId) {
+    confirmSheet({
+      title: 'Save changes before starting?',
+      body: 'Your edits will be saved to the original workout before starting the new session.',
+      confirmLabel: 'Save and start',
+      cancelLabel: 'Keep editing',
+      onConfirm: () => {
+        if(!archiveWorkoutToHistory(existing)) return showToastMsg('Could not save the workout. Your draft was kept.');
+        LS.remove('dcrgym_current_workout');
+        beginWorkout(progId, sessId);
+      }
+    });
+    return;
+  }
   if (existing && isPast) {
     confirmSheet({
       title: 'Unfinished session',
-      body: existing.editingWorkoutId
-        ? 'You have an unfinished edit session. Starting a new workout will discard your edits.'
-        : 'You have an unfinished backdated workout draft. Starting a new workout will discard this draft.',
+      body: 'You have an unfinished backdated workout draft. Starting a new workout will discard this draft.',
       confirmLabel: 'Start new workout',
       cancelLabel: 'Keep current',
       onConfirm: () => {
@@ -12971,7 +12995,7 @@ function confirmDeleteDraftWorkout() {
 function archiveAndExitSavedWorkout() {
   closeSheet(true);
   const saved = LS.get('dcrgym_current_workout');
-  if (saved?.sets && Object.values(saved.sets).some(arr=>Array.isArray(arr)&&arr.some(set=>set?.r>0)) && !archiveWorkoutToHistory(saved))return showToastMsg('Could not save the workout. Your draft was kept.');
+  if ((saved?.editingWorkoutId || (saved?.sets && Object.values(saved.sets).some(arr=>Array.isArray(arr)&&arr.some(set=>set?.r>0)))) && !archiveWorkoutToHistory(saved))return showToastMsg('Could not save the workout. Your draft was kept.');
   LS.remove('dcrgym_current_workout');
   renderHome();
 }
@@ -14315,10 +14339,12 @@ function editCompletedWorkout(workoutId) {
     Maps('workout');
   };
 
-  if (existing && hasLogged) {
+  if (existing && (hasLogged || existing.editingWorkoutId)) {
     confirmSheet({
       title: 'Workout in progress',
-      body: 'You have a live workout session with logged sets. Editing an old workout will cancel and archive your current live session. Proceed?',
+      body: existing.editingWorkoutId
+        ? 'Your changes will be saved to the original workout before you open this one.'
+        : 'You have a live workout session with logged sets. Editing an old workout will archive your live session. Proceed?',
       confirmLabel: 'Yes, proceed',
       cancelLabel: 'Cancel',
       destructive: true,
