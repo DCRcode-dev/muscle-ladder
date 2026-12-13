@@ -8956,12 +8956,12 @@ function backupStatusHTML() {
       <p>Restore is separate from Sync Now. A restore checks for missing workouts and merges them; it does not erase your device history.</p>
       <div class="backup-actions">
         <button type="button" id="recover-btn" class="btn-sm" onclick="confirmBackupRestore()">Recover from cloud or device</button>
-        <label for="backup-json-input">Restore from JSON</label>
+        <label for="backup-json-input">Import workout history from JSON</label>
         <input id="backup-json-input" type="file" accept=".json" onchange="importJSON(this)">
       </div>
     </details>
     <details class="backup-tools"><summary>What gets backed up</summary>
-      <p>The cloud restore copy contains workout history and supported app data. Readable workout rows in Sheets sync separately. Export a JSON copy to save your device history, measurements, and any in-progress workout.</p>
+      <p>The cloud restore copy contains workout history and supported app data. Readable workout rows in Sheets sync separately. A JSON export includes your workout history, measurements, and any in-progress workout. JSON import currently restores workout history only.</p>
     </details>
   </section>`;
 }
@@ -11885,14 +11885,32 @@ function logSet(key, si, exIdx, force) {
     // Auto-collapse with delay
     ST.completedCards.add(key);
     haptic('exercise');
+    // A quick Undo or a replacement workout invalidates this delayed UI action.
+    const completedWorkout = ST.workoutSets;
+    const completedSet = loggedSets[si];
+    const isStillCurrentCompletion = () => {
+      if (ST.screen !== 'workout' || ST.workoutSets !== completedWorkout ||
+          ST.currentProgram !== prog.id || ST.currentSession !== sess.id ||
+          !ST.completedCards.has(key)) return false;
+      const currentSets = ST.workoutSets[key] || [];
+      return currentSets[si] === completedSet &&
+        currentSets.filter(Boolean).length >= effSetCount(key, ex);
+    };
     setTimeout(() => {
+      if (!isStillCurrentCompletion()) return;
       ST.expandedCards.delete(key);
       const card = document.getElementById('excard-' + key);
       if (card) {
         card.classList.remove('expanded');
         card.classList.add('completed');
         const nameEl = card.querySelector('.ex-name');
-        if (nameEl) nameEl.innerHTML = liveExName(key, ex) + ' <span class="ex-check">✓</span>';
+        if (nameEl) {
+          nameEl.textContent = liveExName(key, ex) + ' ';
+          const check = document.createElement('span');
+          check.className = 'ex-check';
+          check.textContent = '✓';
+          nameEl.append(check);
+        }
       }
       // Update progress bar + badge — programmed segments only
       if (!isAdd) {
@@ -11911,6 +11929,8 @@ function logSet(key, si, exIdx, force) {
             const nextKey = `${_sess.id}_${nextIdx}`;
             if (!ST.completedCards.has(nextKey)) {
               setTimeout(() => {
+                if (!isStillCurrentCompletion() || ST.completedCards.has(nextKey) ||
+                    ST.expandedCards.has(nextKey)) return;
                 toggleCard(nextKey);
                 const nextCard = document.getElementById('excard-' + nextKey);
                 if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -12052,7 +12072,7 @@ function unlogSet(key, si, exIdx) {
         card.classList.remove('completed');
         card.classList.add('expanded');
         const nameEl = card.querySelector('.ex-name');
-        if (nameEl) nameEl.innerHTML = liveExName(key, ex);
+        if (nameEl) nameEl.textContent = liveExName(key, ex);
       }
       if (!isAdd) {
         const segs = document.querySelectorAll('.wh-seg');
