@@ -15,7 +15,7 @@ const wdata=[{id:'x',_unitLb:true,startTime:now-11000,endTime:now-5000,sets:{som
   assert.equal(w.document.querySelectorAll('#backup-json-input').length,1);
   w.eval("LS.set('dcrgym_settings',{sheets:'https://fixture.invalid',sound:false}); LS.set('dcrgym_last_sync',Date.now());"); w.renderSettings();
   assert.match(node().textContent,/Cloud backup not confirmed/);
-  w.eval("ST.serverV2=true; LS.set('dcrgym_last_backup_saved',Date.now()-10000);");w.renderSettings();
+  w.eval("ST.serverV2=true; LS.set('dcrgym_last_backup_saved',Date.now()-10000); LS.set('dcrgym_backup_receipt',{destination:'https://fixture.invalid',at:Date.now()-10000});");w.renderSettings();
   assert.match(node().textContent,/1 workout waiting for Sheets/);
   assert.match(node().textContent,/Last confirmed/);
   const before=w.localStorage.getItem('dcrgym_history');
@@ -27,12 +27,20 @@ const wdata=[{id:'x',_unitLb:true,startTime:now-11000,endTime:now-5000,sets:{som
   assert(w.localStorage.getItem('dcrgym_history')===before, "Fixture history changed");
   let exported=0;w.exportJSON=()=>{exported++};node().querySelectorAll('button')[1].click();assert.equal(exported,1);
   w.eval("ST.screen='settings';");w.runSyncNow=async()=>{
-    w.eval("LS.set('dcrgym_last_backup_saved',Date.now()); LS.set('dcrgym_rows_synced',['x']); ST.lastSyncDetail={rowsOk:true,stateOk:true};");
+    w.eval("recordBackupAccepted('https://fixture.invalid'); LS.set('dcrgym_rows_synced',['x']); ST.lastSyncDetail={rowsOk:true,stateOk:true};");
     return {pushOk:true,rowsOk:true,stateOk:true};
   };w.document.querySelector('#sync-now-btn').click();
   await new Promise(r=>setTimeout(r,30));
   assert.match(node().textContent,/Cloud backup saved/);
   assert.match(node().textContent,/Restore backup: saved/);
+  w.saveSetting('sheets','https://new-fixture.invalid');
+  w.renderSettings();
+  assert.match(node().textContent,/This Sheets URL is not yet confirmed/);
+  assert.doesNotMatch(node().textContent,/Cloud backup saved|Restore backup: saved/);
+  w.recordBackupAccepted('https://fixture.invalid'); // a response for the old URL can arrive late
+  assert.equal(w.backupStatusModel().last,0);
+  w.recordBackupAccepted('https://new-fixture.invalid');
+  assert.equal(w.backupStatusModel().last>0,true);
   assert(w.localStorage.getItem('dcrgym_history')===before, "Fixture history changed");
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('PASS Settings status states, Sheet/restore distinction, guarded restore, export action, mocked sync refresh, fixture history unchanged');
