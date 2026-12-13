@@ -408,17 +408,21 @@
     const finishScreen = document.getElementById('finish-screen');
     if (!finishScreen) return;
 
+    const disclosure = finishScreen.querySelector('#pv-finish-wearable');
+    const target = disclosure?.querySelector('#pv-finish-wearable-content') || finishScreen;
+    if (disclosure) disclosure.hidden = false;
+
     // Remove existing overlay if any
     const existing = document.getElementById('fitbit-overlay');
     if (existing) existing.remove();
 
     if (!TokenStore.isConnected()) {
-      finishScreen.insertAdjacentHTML('beforeend', renderConnectPrompt());
+      target.insertAdjacentHTML('beforeend', renderConnectPrompt());
       return;
     }
 
     // Show loading state
-    finishScreen.insertAdjacentHTML('beforeend', `
+    target.insertAdjacentHTML('beforeend', `
       <div id="fitbit-overlay" style="margin:16px auto;max-width:360px;background:var(--surface-card);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow);text-align:center;">
         <div style="font-size:13px;color:var(--text-secondary);">Loading Fitbit data...</div>
       </div>
@@ -438,7 +442,8 @@
     const sleepSummary = getSleepSummary(sleepData);
     const stepsSummary = getStepsSummary(stepsData);
 
-    const overlay = document.getElementById('fitbit-overlay');
+    // Ignore delayed results when this finish screen has already been dismissed.
+    const overlay = finishScreen.isConnected ? target.querySelector('#fitbit-overlay') : null;
     if (overlay) {
       overlay.outerHTML = renderOverlayHTML(recoveryScore, heartRateZones, sleepSummary, stepsSummary);
     }
