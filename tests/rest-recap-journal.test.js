@@ -1,0 +1,44 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {boot} = require('./harness');
+const now = Date.parse('2026-12-12T20:00:00Z');
+const id = "log'id\"<test>";
+const a = {id, sessionName:'<b>December bench</b>',startTime:now-3600000,endTime:now,duration:3600,programId:'p14',sessionId:'p14_s1',_dupOf:'another',travelMode:true,sets:{p14_s1_0:[{w:100,r:8,_name:'Bench Press'}]}};
+const b = {...a,id:'nov',sessionName:'November',startTime:now-24*3600000*13,endTime:now-24*3600000*13+3600000,_dupOf:null,travelMode:false};
+const {win:w,errors} = boot(process.argv[2] || path.join(__dirname,'../index.html'), {dcrgym_history:[a,b], dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_repairs_frozen:true,dcrgym_schema_version:3},{now});
+try {
+  w.eval('LS.set("dcrgym_history",'+JSON.stringify([a,b])+')');
+  const before=w.localStorage.getItem('dcrgym_history'),d=w.document;
+  w.startRestTimer(5,'Bench Press','Next: Set 2','',false);
+  const rem=w.eval('ST.restEndTime');
+  w.__advanceClock(4000);w.addRestTime(30);
+  assert.equal(w.eval('ST.restEndTime'),rem+30000);
+  assert.equal(d.querySelector('#ri-next').textContent,'Set 2');
+  assert(w.eval("ST.restTicker && +LS.get('dcrgym_rest_end')===ST.restEndTime"));
+  w.__advanceClock(32000);w.addRestTime(30); // expiry can land between timer ticks
+  assert.equal(d.querySelector('#rest-countdown').textContent,'Ready');
+  assert.equal(w.eval('ST.restEndTime'),rem+30000);
+  assert(w.eval('ST.restExpired && !ST.restTicker && ST.restGoTimeout'));
+  w.addRestTime(30);
+  assert.equal(w.eval('ST.restEndTime'),rem+30000);
+  d.querySelector('.ri-dismiss').click();
+  assert(w.eval('!ST.restActive && !ST.restTicker && !ST.restGoTimeout'));
+  assert.equal(w.localStorage.getItem('dcrgym_rest_end'),null);
+  w.setProgressTab('log');
+  assert.deepEqual(Array.from(d.querySelectorAll('.pv-period'), el=>el.textContent),['December 2026','November 2026']);
+  const row=d.querySelector('.pv-log-entry');
+  assert(row.textContent.includes(a.sessionName));
+  assert(!row.querySelector('.pv-log-info b'));
+  assert.match(row.textContent,/Travel.*Duplicate/s);
+  row.click();
+  assert.match(d.querySelector('#cal-popup').textContent,/December bench/);
+  w.closeCalPopup(false);
+  w.eval('ST.lastSummary='+JSON.stringify({entryId:id,programId:'p14',sessionId:'p14_s1',duration:3600}));
+  w.showFinish();
+  assert.match(d.querySelector('.pv-receipt').textContent,/Workout saved/);
+  assert.equal(d.querySelectorAll('.pv-receipt .finish-stat').length,3);
+  assert(d.querySelector('.pv-extras details .finish-plan-table'));
+  assert.equal(w.localStorage.getItem('dcrgym_history'),before);
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('Rest near zero, Ready/dismiss, grouped log, literal strings, receipt and unchanged history: PASS');
+} finally { w.close(); }
