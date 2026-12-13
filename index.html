@@ -2537,6 +2537,11 @@ body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
 }
 .lib-section .opt-row:first-child { border-top: 0; }
 .opt-row:active { background: var(--tile); }
+.sbs-swap-row .training-art { width: 36px; height: 36px; flex: 0 0 36px; }
+.sbs-swap-row .opt-main { flex: 1; }
+.sbs-swap-row .opt-side i { color: var(--text-secondary); }
+.sbs-swap-row[aria-current=true] .opt-main small { font-weight: 700; }
+.sbs-swap-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 .opt-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .opt-main b { font-size: var(--fs-md); font-weight: 700; letter-spacing: -0.01em; }
 .opt-main small { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2664,6 +2669,34 @@ button.hist-month-card:active { transform:scale(0.99); }
 .history-tabs.four:has(.hist-tab:nth-child(3).active)::before { transform:translateX(200%); }
 .history-tabs.four:has(.hist-tab:nth-child(4).active)::before { transform:translateX(300%); }
 .history-tabs.four .hist-tab { font-size:var(--fs-sm); padding:9px 4px; }
+/* Progress overview: one measured trend, then the week and latest session. */
+.pg-overview { display:grid; gap:15px; max-width:620px; margin:0 auto; padding:0 16px 16px; }
+.pg-overview-card { min-width:0; padding:15px; border:1px solid var(--border-subtle); background:var(--surface-card); border-radius:19px; box-shadow:0 3px 14px rgba(41,49,38,.045); }
+.pg-overview-row,.pg-trend-reading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; }
+.pg-overview h2 { margin:0; font-size:var(--fs-lg); letter-spacing:-.025em; color:var(--text-primary); }
+.pg-overview-note { margin:3px 0 0; color:var(--text-secondary); font-size:var(--fs-sm); line-height:1.4; }
+.pg-overview-chip { font-size:var(--fs-sm); font-weight:700; color:#2f4a3a; padding:5px 9px; border-radius:999px; background:#e7ede2; }
+.pg-lift-control { margin:5px 0 3px; }
+.pg-lift-select { max-width:100%; min-height:44px; padding:4px 28px 4px 10px; border:1px solid var(--border-subtle); border-radius:12px; background:var(--surface-sunken); color:var(--text-primary); font:inherit; font-weight:700; }
+.pg-trend-reading>strong { font-family:var(--font-hero); font-size:2.15rem; font-weight:600; color:var(--text-primary); line-height:1.1; }
+.pg-trend-reading small { font:inherit; font-size:var(--fs-sm); }
+.pg-trend-svg { display:block; width:100%; max-height:190px; margin-top:8px; overflow:visible; }
+.pg-trend-svg text { fill:var(--text-secondary); font-size:9px; font-family:var(--font-body); }
+.pg-trend-grid { fill:none; stroke:var(--border-subtle); stroke-dasharray:3 4; }
+.pg-trend-line { fill:none; stroke:#2b3d55; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round; }
+.pg-trend-dot { fill:#2b3d55; stroke:#fff; stroke-width:1.4; }
+.pg-overview-week ol { list-style:none; margin:11px 0 0; padding:0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.pg-overview-week li { display:grid; gap:4px; justify-items:center; font-size:var(--fs-xs); color:var(--text-secondary); }
+.pg-day-mark { width:25px; height:25px; display:grid; place-items:center; border-radius:50%; font-weight:700; background:var(--surface-sunken); }
+.pg-day-mark.is-logged { background:#e1ebde; color:#2f4a3a; }
+.pg-latest-head { padding:0 2px; }
+.pg-overview-link { min-height:44px; background:none; border:0; font:inherit; font-size:var(--fs-sm); font-weight:700; color:var(--text-primary); }
+.pg-latest-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; font:inherit; color:var(--text-primary); }
+.pg-latest-row small { display:block; margin-top:3px; color:var(--text-secondary); }
+.pg-overview-more summary { cursor:pointer; min-height:44px; padding:10px 2px; font-size:var(--fs-sm); font-weight:700; color:var(--text-secondary); }
+.pg-overview-sr { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:360px) { .pg-overview { padding-inline:11px; } .pg-overview-card { padding:12px; } }
+
 .pg-back { display:block; margin:-6px 16px 10px; padding:4px 0; border:none; background:none; font:inherit; font-size:var(--fs-sm); font-weight:600; color:var(--ink); cursor:pointer; }
 .pg-ins { display:flex; width:100%; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border:none; border-top:1px solid var(--border-subtle); background:none; font:inherit; font-size:var(--fs-md); color:var(--text-primary); text-align:left; line-height:1.35; cursor:pointer; }
 .pg-ins:first-of-type { border-top:none; }
@@ -2792,6 +2825,69 @@ button.hist-month-card:active { transform:scale(0.99); }
 @media(max-width:340px){.training-hero.sbs-start-card{padding:12px}.training-days{gap:4px}.preview-hero{padding:10px}}
 
 
+/* Backup proof separates local history, restore snapshot, and readable Sheet rows. */
+.backup-status .backup-hero{display:flex;align-items:center;gap:12px;background:oklch(94% .035 155);color:#173b2d;border-radius:14px;padding:15px;margin:8px 0 16px}
+.backup-status .backup-hero.is-waiting{background:oklch(95% .055 82);color:#542f12}
+.backup-symbol{font-size:25px;flex:none}.backup-hero small,.backup-hero strong,.backup-hero div>span{display:block}.backup-hero small{font-size:11px;font-weight:700;letter-spacing:.08em}.backup-hero strong{font-size:var(--fs-lg);margin:2px 0}.backup-hero div>span{font-size:var(--fs-sm)}
+.backup-label{font-weight:700;margin:12px 0 4px}.backup-proof{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:10px 0;border-bottom:1px solid var(--border)}.backup-proof b,.backup-proof div>span{display:block}.backup-proof div>span{font-size:var(--fs-sm);color:var(--muted);margin-top:2px}.backup-proof>strong{font-size:var(--fs-sm);text-align:right}.backup-note{font-size:var(--fs-sm);line-height:1.45;color:var(--muted);margin:11px 0}.backup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:9px 0}.backup-actions #sync-now-btn{background:var(--accent);color:#fff;border-color:transparent}.backup-actions button:disabled{opacity:.55}.backup-tools{border-top:1px solid var(--border);margin-top:10px;padding:9px 0 0}.backup-tools summary{cursor:pointer;font-weight:650}.backup-tools p{margin:6px 0;font-size:var(--fs-sm);color:var(--muted)}.backup-tools input{max-width:100%;font-size:var(--fs-sm)}
+
+#backup-and-sync{padding:0;border:0;background:transparent;box-shadow:none}
+#backup-and-sync #backup-heading{font-family:var(--font-hero),Georgia,serif;font-size:clamp(25px,7vw,35px);font-weight:540;text-transform:none;letter-spacing:0;color:var(--text-primary);margin:5px 0}
+.backup-intro{margin:0 0 14px;color:var(--muted);font-size:var(--fs-sm)}
+.backup-status .backup-hero{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:5px;background:linear-gradient(120deg,#e2ecdf,#f1f4e7);border:1px solid #d2dfcf;border-radius:19px;padding:13px}
+.backup-status .backup-hero.is-waiting{background:linear-gradient(120deg,#edeadb,#f5f1e7);border-color:#e1d8c6;color:#443624}
+.backup-status .backup-hero strong{font-size:clamp(16px,4.8vw,25px);line-height:1.14}
+.backup-hero-art{width:60px;height:69px;display:block}
+.backup-proofs{border:1px solid var(--border);border-radius:17px;background:var(--surface,#fff);overflow:hidden}
+.backup-status .backup-proof{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px}
+.backup-status .backup-proof:last-child{border-bottom:0}
+.backup-proof>strong{font-size:clamp(10px,2.9vw,12px);max-width:9ch}
+.backup-pictogram{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:#324e3e;background:#e7ecdf}
+.backup-pictogram svg{width:19px;height:19px}
+.backup-status .backup-note{padding:10px;border-radius:12px;background:var(--surface2,#efece4)}
+.backup-status .backup-actions>button{min-height:44px;font-weight:650}
+.backup-status .backup-actions.primary-actions{display:grid;grid-template-columns:1fr 1fr}
+.backup-status .backup-tools{border:1px solid var(--border);background:var(--surface,#fff);padding:0 10px;border-radius:13px}
+.backup-status .backup-tools summary{min-height:44px;padding:10px 0}
+.backup-status .backup-tools[open]{padding-bottom:8px}
+
+</style>
+
+<style id="dcr-active-workout-editorial">
+#screen-workout .live-editorial-title .wh-session{font-family:var(--font-hero),Georgia,serif;font-size:clamp(28px,8vw,42px);line-height:1.03;letter-spacing:-.025em}
+#screen-workout .live-editorial-title .wh-mode-tag{letter-spacing:.12em}
+#screen-workout .wh-seg.active:not(.done){background:var(--accent-kinetic)}
+#screen-workout .live-editorial-card .ex-card-header-left{min-width:0}
+#screen-workout .live-editorial-card .ex-card-header .live-training-art{display:none}
+#screen-workout .live-editorial-card.expanded:not(.completed) .ex-card-header{background:linear-gradient(125deg,#e1e9dd,#f2f4eb);border-radius:16px 16px 0 0;gap:8px}
+#screen-workout .live-editorial-card.expanded:not(.completed) .ex-card-header .live-training-art{display:grid;place-items:center;width:56px;flex:0 0 56px}
+#screen-workout .live-training-art svg{width:56px;height:56px}
+#screen-workout .live-editorial-card.expanded:not(.completed) .ex-name{font-size:clamp(17px,5vw,23px);line-height:1.12;color:#2f4a3a;overflow-wrap:anywhere}
+#screen-workout .live-editorial-card .ex-card-actions{flex:none}
+#screen-workout .live-editorial-card .live-set-focus{color:var(--text-primary);margin:3px 0 9px}
+#screen-workout .live-editorial-card .live-focus-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+#screen-workout .live-focus-title strong{font-size:var(--fs-lg);line-height:1.3}
+#screen-workout .live-last-perf{background:#e5ece2;color:#344d3d;font-size:var(--fs-xs);font-weight:750;border-radius:10px;padding:5px 7px;text-align:right}
+#screen-workout .live-set-strip{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px}
+#screen-workout .live-set-step{flex:1;min-width:24px;text-align:center;background:#f1eee7;color:#625f55;font-size:var(--fs-xs);font-weight:800;padding:6px 4px;border-radius:8px;white-space:nowrap}
+#screen-workout .live-set-step.logged-step{background:#e5ece2;color:#35513d}
+#screen-workout .live-set-step.current-step{background:#fbefe8;color:#853c2a;box-shadow:inset 0 0 0 1px #c77c67}
+#screen-workout .live-set-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+#screen-workout .live-set-control{background:#f5f2eb;border-radius:12px;padding:6px 2px 2px;text-align:center;min-width:0}
+#screen-workout .live-set-control-label{font-size:var(--fs-xs);font-weight:800;color:#57564f;text-transform:uppercase;letter-spacing:.09em}
+#screen-workout .live-set-control-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+#screen-workout .live-set-control button{border:0;background:transparent;color:var(--text-primary);height:44px;min-width:0;border-radius:9px;cursor:pointer;font:800 17px var(--font-body);padding:0}
+#screen-workout .live-set-control button[data-val]{font-size:clamp(12px,4vw,21px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#screen-workout .live-set-control button:active{background:#ebe5d9}
+#screen-workout .live-set-focus .btn{min-height:46px;width:100%}
+#screen-workout .live-set-cue{font-size:var(--fs-xs);margin:0 0 6px;color:var(--text-secondary)}
+#screen-workout .live-reserves{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--text-secondary);margin-top:4px}
+#screen-workout .live-reserves button{width:44px;height:44px;background:#f1eee7;color:var(--text-primary);border:0;border-radius:10px;font:700 var(--fs-sm) var(--font-body);cursor:pointer}
+#screen-workout .live-reserves button[aria-pressed="true"]{background:var(--forest);color:#fff}
+#screen-workout .live-all-sets>summary{cursor:pointer;color:var(--ink);padding:8px 2px;min-height:44px;font-weight:750;font-size:var(--fs-sm)}
+#screen-workout .live-all-sets>summary:focus-visible,#screen-workout .live-set-control button:focus-visible{outline:2px solid var(--forest);outline-offset:-2px}
+#screen-workout .live-set-focus[hidden]{display:none}
+@media(max-width:360px){#screen-workout .live-editorial-card.expanded:not(.completed) .ex-card-header .live-training-art{width:38px;flex-basis:38px}#screen-workout .live-training-art svg{width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -6336,7 +6432,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.12 · ota-45 · workout-and-backup-fixes';
+const APP_BUILD = '2026.12.12 · ota-46 · workout-ux';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -7140,23 +7236,61 @@ function sbsRefreshFeedback(key) {
   const a=w&&l&&sbsAdjust(planned??l.tmLb,Number(last.r),w.target,w.isDeload,l.adjustmentMultiplier,sbsEquipment(sbsName(key,s)).floor);
   box.textContent=a?sbsResultText(a):'';
 }
+// Keep the SBS prescription and training max tied to the programmed slot.
+function sbsSubstituteOptions(key){
+  const slot=sbsSlot(key);
+  if(!slot)return [];
+  const base=getExerciseInfo(slot.ex.name), current=liveExName(key,slot.ex), standard=sbsName(key);
+  const identity=n=>resolveAlias(normalizeEx(n));
+  const seen=new Set(), hidden=new Set([...ST.blacklistedExercises].map(identity)), choices=[];
+  function add(name,tier){
+    if(!name)return;
+    const id=identity(name), info=getExerciseInfo(name);
+    if(seen.has(id)||hidden.has(id))return;
+    seen.add(id);
+    choices.push({name,tier,equipment:equipOf(info),info,selected:sbsSameExercise(name,current)});
+  }
+  add(standard,'Program');
+  for(const name of [...(slot.ex.substitutions||[]),slot.ex.name])add(name,'Program');
+  for(const it of EXERCISE_LIBRARY)if(it.subMuscle===base.subMuscle)add(it.name,'Same target');
+  for(const it of EXERCISE_LIBRARY)if(it.muscle===base.muscle)add(it.name,'Same muscle');
+  // Other exercises are available to search, but not recommended as equivalents.
+  for(const it of EXERCISE_LIBRARY)add(it.name,'Exercise library');
+  return choices;
+}
+function sbsSubstituteResults(key,value=''){
+  const query=String(value).trim(), picks=sbsSubstituteOptions(key)
+    .map((item,index)=>({...item,index})).filter(x=>query?libMatches(x.info,query):x.tier!=='Exercise library');
+  const group=(label,items)=>items.length?`<div class="bs-section-lbl">${label} · ${items.length}</div><div class="lib-section">${items.map(x=>
+    `<button type="button" class="opt-row sbs-swap-row" onclick="sbsBackup('${key}',${x.index})" ${x.selected?'aria-current="true"':''}>${trainingGlyph(trainingGlyphKind(x.name),true)}<span class="opt-main"><b>${escHtml(x.name)}</b>${x.selected?'<small>In this workout</small>':x.tier==='Same muscle'||x.tier==='Exercise library'?`<small>${escHtml(x.info.subMuscle||x.info.muscle)}</small>`:''}</span><span class="opt-side"><i>${escHtml(x.equipment)}</i></span></button>`).join('')}</div>`:'';
+  return picks.length?['Program','Same target','Same muscle','Exercise library']
+    .map(t=>group(t==='Program'?'Program picks':t==='Exercise library'?'Other exercises':t,picks.filter(x=>x.tier===t))).join('')
+    :'<div class="lib-empty">No matching exercises. Try a shorter name or different equipment.</div>';
+}
+function sbsFilterBackups(key,value){
+  const results=document.getElementById('sbs-substitute-results');
+  if(results)results.innerHTML=sbsSubstituteResults(key,value);
+}
 function sbsShowBackups(key){
-  const slot=sbsSlot(key), s=sbsState(), name=sbsName(key,s);
+  const slot=sbsSlot(key);
   if(!slot)return;
-  const names=[...new Set([name,...slot.ex.substitutions,slot.ex.name])].filter(Boolean);
-  openSheet(`<div class="sbs-panel"><strong>${escHtml(s.slotFocus?.[key]||SBS_FOCUS[key])}</strong><p>Swap for this workout only.</p>${names.map((n,i)=>`<button class="action-sheet-row" onclick="sbsBackup('${key}',${i})">${escHtml(n)}${n===name?' (default)':''}</button>`).join('')}</div>`);
+  const current=liveExName(key,slot.ex);
+  openSheet(`<div class="swap-head"><div class="bs-title">Swap ${escHtml(current)}</div><div class="bs-sub">For this workout only. Your program stays the same.</div></div>
+    <input class="bs-search" type="search" aria-label="Search all exercises" placeholder="Search exercises or equipment" autocomplete="off" oninput="sbsFilterBackups('${key}',this.value)">
+    <div id="sbs-substitute-results">${sbsSubstituteResults(key)}</div>`);
 }
 function sbsBackup(key,i){
   const slot=sbsSlot(key), name=sbsName(key);if(!slot)return;
-  const pick=[...new Set([name,...slot.ex.substitutions,slot.ex.name])][i];
+  const pick=sbsSubstituteOptions(key)[i]?.name;
   if(!pick)return;
+  if(sbsSameExercise(pick,liveExName(key,slot.ex)))return closeSheet(false);
   if(ST.workoutSets[key]?.some(x=>x&&x.r>0))return showToastMsg('Complete or undo this slot’s logged sets before switching equipment.');
   if(ST.workoutSets[key+'_wu']?.some(x=>x&&x.r>0))return showToastMsg('Undo the logged warm-up before switching equipment.');
-  if(pick===name)delete ST.workoutSubs[key];else ST.workoutSubs[key]=pick;
+  if(sbsSameExercise(pick,name))delete ST.workoutSubs[key];else ST.workoutSubs[key]=pick;
   if(ST.workoutZoneView)delete ST.workoutZoneView[key];
   for(const id of Object.keys(ST.workoutDrafts||{}))if(id.startsWith(key+'-'))delete ST.workoutDrafts[id];
   ST.sbsEquipment ||= {};
-  if(pick===name)delete ST.sbsEquipment[key];else ST.sbsEquipment[key]=sbsSavedEquipment(key,pick);
+  if(sbsSameExercise(pick,name))delete ST.sbsEquipment[key];else ST.sbsEquipment[key]=sbsSavedEquipment(key,pick);
   closeSheet(false);saveNow();renderWorkout();
 }
 function sbsPrepareLog(state,entry,histBefore,notFailure,isBackdated=ST.isBackdated,equipment=ST.sbsEquipment,plan=ST.sbsPlan) {
@@ -7464,6 +7598,7 @@ function markDraft(key, si) {
   const ri = document.getElementById('ri-' + key + '-' + si);
   if (!ST.workoutDrafts) ST.workoutDrafts = {};
   ST.workoutDrafts[key + '-' + si] = { w: wi ? wi.value : '', r: ri ? ri.value : '' };
+  refreshWorkoutFocus(key);
   clearTimeout(_draftTimeout);
   _draftTimeout = setTimeout(saveNow, 300);
 }
@@ -7506,7 +7641,9 @@ function openNumpad(inputEl, key, si, exIdx, field, isWu = false) {
   }
   document.getElementById('numpad').classList.add('open');
   document.body.classList.add('numpad-open');
-  setTimeout(() => { try { inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {} }, 140);
+  const closedSetList=inputEl.closest('.live-all-sets:not([open])');
+  const scrollTarget=closedSetList?.previousElementSibling?.querySelector('[data-val="'+field+'"]')||inputEl;
+  setTimeout(() => { try { scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {} }, 140);
   haptic('tick');
 }
 
@@ -7621,7 +7758,7 @@ function numpadAction() {
     if (k && np.contains(k)) { npKey(k.dataset.k); return; }
     if (!np.classList.contains('open')) return;
     if (np.contains(e.target)) return;
-    if (e.target.closest('.set-input, .warmup-input, .set-log-btn, .warmup-row')) return;
+    if (e.target.closest('.set-input, .warmup-input, .set-log-btn, .warmup-row, .live-set-focus')) return;
     closeNumpad();
   });
 })();
@@ -7693,13 +7830,23 @@ function editRestFromMenu(key, exIdx) {
 function archiveWorkoutToHistory(snapshot) {
   if (!snapshot || !snapshot.sets) return false;
   const hasSets = Object.values(snapshot.sets).some(arr => Array.isArray(arr) && arr.some(s => s && s.r > 0));
-  if (!hasSets) return false;
+  if (!hasSets && !snapshot.editingWorkoutId) return false;
   const hist = getHistory();
   // ota-31 (C): an unfinished EDIT of an old workout goes back into that workout, never a new copy.
   if (snapshot.editingWorkoutId) {
-    const idx = hist.findIndex(w => String(w.id) === String(snapshot.editingWorkoutId));
+    const idx = hist.findIndex(w => String(w.id ?? w.endTime) === String(snapshot.editingWorkoutId));
     if (idx !== -1) {
-      hist[idx] = applyEditToEntry(hist[idx], { sets: snapshot.sets, notes: Object.assign({}, hist[idx].notes || {}, snapshot.notes || {}) });
+      const original = hist[idx];
+      const edited = { sets: snapshot.sets };
+      const duration = snapshot.durationSecs ?? snapshot.duration;
+      if (Number.isFinite(duration) && duration >= 0) edited.duration = duration;
+      if (Number.isFinite(snapshot.startTime) && snapshot.startTime > 0) edited.startTime = snapshot.startTime;
+      if (Number.isFinite(snapshot.workoutEnd) && snapshot.workoutEnd > 0) edited.endTime = snapshot.workoutEnd;
+      else if (edited.startTime !== undefined && edited.duration !== undefined) edited.endTime = edited.startTime + edited.duration * 1000;
+      for (const k of ['notes','travelMode','subs','subMeta','subSource','additions','completedCards']) {
+        if (Object.prototype.hasOwnProperty.call(snapshot, k) && snapshot[k] != null) edited[k] = snapshot[k];
+      }
+      hist[idx] = applyEditToEntry(original, edited);
       if(hist[idx].programId===SBS_ID) {
         const s=sbsState();sbsPrepareLog(s,hist[idx],getHistory(),snapshot.sbsNotFailure,!!snapshot.isBackdated,snapshot.sbsEquipment||{},snapshot.sbsPlan||null);
         if(!saveHistory(hist))return false;
@@ -7708,6 +7855,8 @@ function archiveWorkoutToHistory(snapshot) {
       bgSyncToSheets(hist[idx]).catch(() => {});
       return true;
     }
+    // Missing original: don't turn the edit into a new workout or discard its draft.
+    return false;
   }
   // ota-31 (C): same sets already saved → don't save them a second time.
   const same = findSameSetsWorkout(hist, snapshot.sets, null);
@@ -8754,6 +8903,101 @@ function syncHealth() {
   else if (err === SYNC_KEY_MSG) parts.push('sync key missing');
   else if (err === BACKUP_FULL_MSG) parts.push('restore copy not saved');   // ota-36
   return { text: parts.join(' · '), stale, queued: q, err };
+}
+// Save only local proof metadata, not a second copy of the workout history.
+function recordBackupAccepted(destination) {
+  const at = Date.now();
+  LS.set('dcrgym_last_backup_saved', at);
+  LS.set('dcrgym_backup_receipt', { destination, at });
+  LS.remove('dcrgym_backup_blocked');
+}
+// Display-only: restore acceptance is separate from the Sheet row ledger.
+function backupStatusModel() {
+  const destination = getSettings().sheets;
+  const configured = !!destination;
+  const hist = getHistory().filter(w => w && w.id);
+  const prior = Number(LS.get('dcrgym_last_backup_saved', 0)) || 0;
+  const receipt = LS.get('dcrgym_backup_receipt', null);
+  const last = configured && receipt?.destination === destination ? Number(receipt.at) || 0 : 0;
+  const q = LS.get('dcrgym_sync_queue', []);
+  const queued = Array.isArray(q) ? q.length : 0;
+  const rowWaiters = configured && ST.serverV2 ? unsyncedRowWorkouts() : [];
+  const newest = hist.reduce((t, w) => Math.max(t, Number(w.endTime) || Number(w.startTime) || 0), 0);
+  const inferred = configured && last && newest > last;
+  const detail = ST.lastSyncDetail;
+  const failed = configured && !!(ST.lastCloudSyncError || (detail && detail.stateOk === false));
+  const attention = failed || queued || rowWaiters.length || inferred;
+  const pending = rowWaiters.length;
+  const title = !configured ? 'Local only' : pending ? `${pending} workout${pending === 1 ? '' : 's'} waiting for Sheets` :
+    failed ? 'Cloud backup needs attention' : queued ? 'Changes still to upload' : inferred ? 'Newer workout on this device' :
+    !last ? 'Cloud backup not confirmed' : 'Cloud backup saved';
+  return {configured,last,prior,queued,pending,newest,local:hist.length,attention,title};
+}
+function backupStatusHTML() {
+  const b = backupStatusModel();
+  // Do not re-show the prior endpoint's success underneath an unconfirmed URL.
+  const detail = b.last || (!b.prior && ST.lastSyncDetail?.stateOk === false) ? ST.lastSyncDetail : null;
+  const previous = b.last ? 'Last restore backup accepted ' + syncRelTime(b.last) + '.' :
+    b.prior ? 'An earlier backup was accepted. This Sheets URL is not yet confirmed.' :
+      'No restore backup has been confirmed yet.';
+  const storage = `${b.local} workout${b.local === 1 ? '' : 's'} in this device’s history` +
+    (b.newest ? ' · Latest logged workout ' + new Date(b.newest).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '');
+  const desc = !b.configured ? 'Set up Google Sheets below to enable cloud backup.' :
+    b.pending ? `${b.pending} local workout${b.pending === 1 ? ' has' : 's have'} no confirmed Sheet rows yet. That is separate from the restore backup.` :
+    b.queued ? `${b.queued} sync operation${b.queued === 1 ? '' : 's'} queued. This isn’t a count of workouts.` :
+    b.attention ? 'The last confirmed backup may not include your newest changes. Try syncing or export a copy before using Restore.' :
+    !b.last ? 'Your device history and the cloud restore copy are tracked separately.' :
+    'This is the last restore backup the server accepted, not a live check.';
+  const stamp = b.last
+    ? 'Last accepted ' + new Date(b.last).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) + ' · ' + syncRelTime(b.last)
+    : 'No restore backup confirmed';
+  const confirmed = b.configured && !!b.last && !b.attention;
+  const shield = `<svg class="backup-hero-art" viewBox="0 0 72 80" fill="none" aria-hidden="true">
+    <ellipse cx="36" cy="71" rx="26" ry="4" fill="#b9c9b4" opacity=".6"/>
+    <circle cx="36" cy="35" r="30" fill="#cddbc9"/>
+    <path d="M36 9 58 18v18c0 15-9 26-22 32-13-6-22-17-22-32V18z" fill="#718e78" stroke="#506c59" stroke-width="1.5"/>
+    <path d="M36 12 55 20v16c0 13-7 23-19 29-12-6-19-16-19-29V20z" stroke="#ebf1e6" stroke-width="1.5"/>
+    ${confirmed ? '<path d="m26 37 7 7 13-14" stroke="#f6f9f2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M36 27v13m0 6v1" stroke="#f6f9f2" stroke-width="3" stroke-linecap="round"/>'}</svg>`;
+  const pictogram = path => `<span class="backup-pictogram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+  const phone = pictogram('<rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M11 18h2"/>');
+  const cloud = pictogram('<path d="M6.5 17a3.5 3.5 0 0 1 0-7 5 5 0 0 1 9.4-1.6A4.4 4.4 0 0 1 17.6 17z"/>');
+  return `<section class="settings-section backup-status" id="backup-and-sync" aria-labelledby="backup-heading">
+    <h2 class="settings-section-title" id="backup-heading">Backup &amp; sync</h2>
+    <p class="backup-intro">See what’s saved and what still needs to upload.</p>
+    <div class="backup-hero${b.attention ? ' is-waiting' : ''}">
+      <div><small>BACKUP STATUS</small><strong>${b.title}</strong><span>${stamp}</span></div>${shield}
+    </div>
+    <p class="backup-label">Where your data is</p>
+    <div class="backup-proofs">
+      <div class="backup-proof">${phone}<div><b>On this device</b><span>${storage}</span></div><strong>${b.local ? 'Saved' : 'No workouts'}</strong></div>
+      <div class="backup-proof">${cloud}<div><b>Cloud restore copy</b><span>${previous}</span></div><strong>${b.last ? 'Last confirmed' : 'Unconfirmed'}</strong></div>
+    </div>
+    <p class="backup-note">${desc}</p>
+    <div class="backup-actions primary-actions">
+      <button type="button" id="sync-now-btn" onclick="manualSync()" class="btn-sm" ${b.configured ? '' : 'disabled'}>Sync Now</button>
+      <button type="button" onclick="exportJSON()" class="btn-sm">Export a copy</button>
+    </div>
+    <div id="sync-detail" class="settings-sub" role="status">${detail ? syncResultLines(detail).join('<br>') : ''}</div>
+    <details class="backup-tools"><summary>Restore options</summary>
+      <p>Restore is separate from Sync Now. A restore checks for missing workouts and merges them; it does not erase your device history.</p>
+      <div class="backup-actions">
+        <button type="button" id="recover-btn" class="btn-sm" onclick="confirmBackupRestore()">Recover from cloud or device</button>
+        <label for="backup-json-input">Import workout history from JSON</label>
+        <input id="backup-json-input" type="file" accept=".json" onchange="importJSON(this)">
+      </div>
+    </details>
+    <details class="backup-tools"><summary>What gets backed up</summary>
+      <p>The cloud restore copy contains workout history and supported app data. Readable workout rows in Sheets sync separately. A JSON export includes your workout history, measurements, and any in-progress workout. JSON import currently restores workout history only.</p>
+    </details>
+  </section>`;
+}
+function confirmBackupRestore() {
+  confirmSheet({
+    title: 'Recover missing workouts?',
+    body: 'Use this only if workouts are missing on this device. If everything is already here and some changes just need to upload, use Sync Now instead.',
+    confirmLabel: 'Recover workouts',
+    onConfirm: () => recoverFromCloud(),
+  });
 }
 function syncBadgeHTML() {
   const h = syncHealth();
@@ -10736,6 +10980,90 @@ function rerenderCard(key) {
   if (!el || !slot) return;
   const i = slot.isAddition ? slot.addId : slot.exIdx;
   el.outerHTML = exerciseCardHTML(slot.ex, key, i, slot.isAddition);
+  refreshWorkoutFocus(key);
+}
+
+function refreshWorkoutFocus(key) {
+  const card = document.getElementById('excard-' + key);
+  const target = card?.querySelector('.live-set-focus');
+  const more = card?.querySelector('.live-all-sets');
+  const slot = slotForKey(key);
+  if (!target || !more || !slot) return;
+  const n = effSetCount(key, slot.ex), sets = ST.workoutSets[key] || [];
+  const first = Array.from({length:n}, (_, i) => i).find(i => !sets[i]?.r);
+  if (first === undefined || ST.completedCards.has(key)) {
+    target.hidden = true;
+    more.open = true;
+    return;
+  }
+  const selected = Array.from({length:n}, (_,i)=>i).find(i=>!sets[i]?.r && document.getElementById('setrow-'+key+'-'+i)?.classList.contains('active-focus'));
+  const idx = selected ?? first;
+  const suffix = key + '-' + idx;
+  const unit = getWeightUnit();
+  // Don't rescan history or replace focused controls for keystroke/stepper updates.
+  target.hidden = false;
+  if(target.dataset.set===suffix && target.querySelector('[data-val]')){
+    for(const kind of ['w','r']){
+      const input=document.getElementById(kind+'i-'+suffix);
+      const value=target.querySelector('[data-val="'+kind+'"]');
+      if(input&&value)value.textContent=input.value || input.placeholder || '—';
+    }
+    return;
+  }
+  const name = liveExName(key, slot.ex), reps = effReps(key, slot.ex);
+  const memory = getZoneMemory(name, reps, {zone:ST.workoutZoneView?.[key]||null,excludeId:ST.editingWorkoutId,sessionId:ST.currentSession});
+  const prior = memory.entry?.sets || memory.anyLast?.sets;
+  const last = prior?.[idx] || prior?.[prior.length - 1];
+  const lastText = last?.r ? (last.w > 0 ? formatWeight(dispW(last.w))+' '+unit : 'BW')+' × '+last.r : '';
+  // Controls proxy the existing inputs and buttons so timers, draft persistence,
+  // logged set edit/undo, exercise prescriptions, and validations remain canonical.
+  target.dataset.set=suffix;
+  const control=(f,label)=>{
+    const input=document.getElementById(f+'i-'+suffix);
+    const kind=f==='w'?'weight':'reps';
+    return '<div class="live-set-control"><div class="live-set-control-label">'+label+'</div><div class="live-set-control-row">'+
+      '<button type="button" data-field="'+f+'" data-step="-1" aria-label="Decrease '+kind+'">−</button>'+
+      '<button type="button" data-val="'+f+'" aria-label="Enter '+kind+'">'+escHtml(input?.value||input?.placeholder||'—')+'</button>'+
+      '<button type="button" data-field="'+f+'" data-step="1" aria-label="Increase '+kind+'">+</button></div></div>';
+  };
+  const strip=Array.from({length:n},(_,i)=>{
+    const entry=sets[i];
+    const label=entry?.r ? '✓ '+(entry.w>0?formatWeight(dispW(entry.w)):'BW')+' × '+entry.r : i===idx?'Now · '+(i+1):String(i+1);
+    return '<span class="live-set-step'+(entry?.r?' logged-step':i===idx?' current-step':'')+'">'+escHtml(label)+'</span>';
+  }).join('');
+  const cue = document.getElementById('setrow-'+suffix)?.nextElementSibling;
+  const cueText = cue?.classList.contains('sbs-last-set') ? cue.querySelector('small')?.textContent : '';
+  let previous = -1;
+  for(let i=0;i<n;i++)if(sets[i]?.r && (previous<0 || (sets[i].ts||0)>=(sets[previous].ts||0)))previous=i;
+  const reserves=previous>=0 && (ST.currentProgram!==SBS_ID||previous===3)
+    ? '<div class="live-reserves" aria-label="Reps in reserve">Set '+(previous+1)+' reserve'+[1,2].map(v=>'<button type="button" data-reserve="'+v+'" aria-pressed="'+(sets[previous].rir===v)+'">'+v+'</button>').join('')+'</div>':'';
+  target.innerHTML='<div class="live-focus-title"><strong>Set '+(idx+1)+' of '+n+'</strong>'+(lastText?'<span class="live-last-perf">Last time · '+escHtml(lastText)+'</span>':'')+'</div>'+
+    '<div class="live-set-strip" aria-label="Set progress">'+strip+'</div>'+
+    '<div class="live-set-controls">'+control('w','Load · '+escHtml(unit))+control('r','Reps')+'</div>'+
+    (cueText?'<p class="live-set-cue">'+escHtml(cueText)+'</p>':'')+
+    '<button type="button" class="btn btn-primary live-log-current">Log set</button>'+reserves;
+  target.querySelectorAll('button').forEach(b=>{
+    b.onclick=()=>{
+      if(b.dataset.reserve){
+        document.getElementById('rir-'+key+'-'+previous)?.querySelectorAll('button')[Number(b.dataset.reserve)-1]?.click();
+        const set=ST.workoutSets[key]?.[previous];
+        target.querySelectorAll('[data-reserve]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.reserve)===set?.rir)));
+        return;
+      }
+      if(b.classList.contains('live-log-current')){
+        document.getElementById('setrow-'+suffix)?.querySelector('.set-log-btn')?.click();
+        return;
+      }
+      const field=b.dataset.field || b.dataset.val;
+      const input=document.getElementById(field+'i-'+suffix);
+      if(!input)return;
+      if(b.dataset.val){input.click();return;}
+      const value=parseFloat(input.value) || 0;
+      const increment=field==='w'?(unit==='kg'?2.5:5):1;
+      input.value=String(Math.max(0,Math.round((value+Number(b.dataset.step)*increment)*100)/100));
+      markDraft(key,idx);
+    };
+  });
 }
 
 function exerciseCardHTML(ex, key, i, isAddition) {
@@ -10755,6 +11083,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
   const loggedSets = ST.workoutSets[key] || [];
   const totalSets = effSetCount(key, ex);
   const reps = effReps(key, ex);
+  const editorialLive = !ST.editingWorkoutId && !ST.isBackdated;
 
   // Weight memory by rep range — today's zone unless the user tapped another chip.
   const zoneView = ST.workoutZoneView && ST.workoutZoneView[key];
@@ -10883,7 +11212,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
   const gate = !sbsQ && totalSets > 0 && !ST.editingWorkoutId ? `<div class="rir-gate">After a set, tap 1 or 2 for reps in reserve. Nothing lit = failure. The last set decides next time's weight.</div>` : '';
 
   return `
-  <div class="ex-card${isExpanded ? ' expanded' : ''}${isCompleted ? ' completed' : ''}${isAddition ? ' ex-card-add' : ''}${sbsQ?' sbs-ex-card':''}" id="excard-${key}">
+  <div class="ex-card${isExpanded ? ' expanded' : ''}${isCompleted ? ' completed' : ''}${isAddition ? ' ex-card-add' : ''}${sbsQ?' sbs-ex-card':''}${editorialLive?' live-editorial-card':''}" id="excard-${key}">
     <div class="ex-card-header" onclick="toggleCard('${key}')">
       <div class="ex-card-header-left">
         <div class="ex-kicker">
@@ -10895,6 +11224,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
         <div class="ex-meta">${sbsTarget!=null?`Sets 1–3: ${sbsQ.normal} reps · Set 4: ${sbsTarget} target`:`${totalSets} sets × ${reps} reps`} · ${formatDuration(restSec)} rest</div>
         ${sbsQ?'':zoneChipsHTML(key, mem, todayZone, unit)}
       </div>
+      ${editorialLive?'<div class="live-training-art">'+trainingGlyph(trainingGlyphKind(displayName))+'</div>':''}
       <div class="ex-card-actions" onclick="event.stopPropagation()">
         <button class="ex-note-btn${(ST.workoutNotes[key] || noteVal) ? ' has-note' : ''}" id="notebtn-${key}"
           onclick="toggleNotePanel(event,'${key}','${noteKey}')" title="Exercise notes" aria-label="Exercise notes">
@@ -10913,8 +11243,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
         ${sbsQ?`<button type="button" class="sbs-swap-link" onclick="sbsShowBackups('${key}')">${UI_ICON.swap} Swap exercise</button>`:''}
         ${verdictBlock}
         ${warmupRowHtml}
-        ${setRows}
-        ${gate}
+        ${editorialLive?'<div class="live-set-focus" hidden></div><details class="live-all-sets"><summary>All sets &amp; edits</summary>'+setRows+gate+'</details>':setRows+gate}
         <div class="ex-foot">
           <div class="set-hint rest-time-row">
             <span class="ex-foot-lbl">Rest</span>
@@ -10972,7 +11301,7 @@ function renderWorkout() {
   <div id="workout-header${ST.travelLocked?' travel-locked':''}">
     <div class="wh-top-bar">
       <button onclick="cancelWorkout()" class="wh-exit-btn" aria-label="Exit workout">✕</button>
-      <div class="wh-title-group">
+      <div class="wh-title-group${showDateHeader?'':' live-editorial-title'}">
         <div class="wh-mode-tag">${headerModeLabel}</div>
         <div class="wh-session">${sess.name}</div>
         ${prog.id===SBS_ID?`<div class="sbs-inline">${sbsPhase(sbsLiveWeek())}<br>${sbsDeloadNotice(sbsLiveWeek())}</div>`:''}
@@ -11047,6 +11376,8 @@ function renderWorkout() {
       if (firstCard) firstCard.classList.add('expanded');
     }
   }
+  ST.expandedCards.forEach(refreshWorkoutFocus);
+  updateProgressBadge();
   if(prog.id===SBS_ID) exList.forEach((_,i)=>sbsRefreshFeedback(sess.id+'_'+i));
   if (ST.pendingMuscleFocus) applyPendingMuscleFocus(); // ota-31 item 4
 }
@@ -11338,6 +11669,7 @@ function updateProgressBadge() {
     const k = `${sess.id}_${i}`;
     if (segs[i]) {
       segs[i].classList.toggle('done', ST.completedCards.has(k));
+      segs[i].classList.toggle('active', ST.expandedCards.has(k) && !ST.completedCards.has(k));
     }
   });
 
@@ -11367,6 +11699,8 @@ function toggleCard(key) {
   if (!card) return;
   const nowExpanded = ST.expandedCards.has(key);
   card.classList.toggle('expanded', nowExpanded);
+  if(nowExpanded)refreshWorkoutFocus(key);
+  updateProgressBadge();
 
   // Spotlight: dim all other non-completed cards
   document.querySelectorAll('.ex-card').forEach(c => {
@@ -11565,6 +11899,9 @@ function logSet(key, si, exIdx, force) {
 
   // Update progress badge
   updateProgressBadge();
+  const focusView = document.querySelector('#excard-'+key+' .live-set-focus');
+  if(focusView)delete focusView.dataset.set;
+  refreshWorkoutFocus(key);
 
   // Check if exercise complete
   const loggedSets = ST.workoutSets[key] || [];
@@ -11574,14 +11911,32 @@ function logSet(key, si, exIdx, force) {
     // Auto-collapse with delay
     ST.completedCards.add(key);
     haptic('exercise');
+    // A quick Undo or a replacement workout invalidates this delayed UI action.
+    const completedWorkout = ST.workoutSets;
+    const completedSet = loggedSets[si];
+    const isStillCurrentCompletion = () => {
+      if (ST.screen !== 'workout' || ST.workoutSets !== completedWorkout ||
+          ST.currentProgram !== prog.id || ST.currentSession !== sess.id ||
+          !ST.completedCards.has(key)) return false;
+      const currentSets = ST.workoutSets[key] || [];
+      return currentSets[si] === completedSet &&
+        currentSets.filter(Boolean).length >= effSetCount(key, ex);
+    };
     setTimeout(() => {
+      if (!isStillCurrentCompletion()) return;
       ST.expandedCards.delete(key);
       const card = document.getElementById('excard-' + key);
       if (card) {
         card.classList.remove('expanded');
         card.classList.add('completed');
         const nameEl = card.querySelector('.ex-name');
-        if (nameEl) nameEl.innerHTML = liveExName(key, ex) + ' <span class="ex-check">✓</span>';
+        if (nameEl) {
+          nameEl.textContent = liveExName(key, ex) + ' ';
+          const check = document.createElement('span');
+          check.className = 'ex-check';
+          check.textContent = '✓';
+          nameEl.append(check);
+        }
       }
       // Update progress bar + badge — programmed segments only
       if (!isAdd) {
@@ -11600,6 +11955,8 @@ function logSet(key, si, exIdx, force) {
             const nextKey = `${_sess.id}_${nextIdx}`;
             if (!ST.completedCards.has(nextKey)) {
               setTimeout(() => {
+                if (!isStillCurrentCompletion() || ST.completedCards.has(nextKey) ||
+                    ST.expandedCards.has(nextKey)) return;
                 toggleCard(nextKey);
                 const nextCard = document.getElementById('excard-' + nextKey);
                 if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -11713,6 +12070,8 @@ function unlogSet(key, si, exIdx) {
   const pills = document.getElementById('rir-' + key + '-' + si);
   if (pills) pills.remove();
   if (row) row.classList.remove('is-logged');
+  const focusView=document.querySelector('#excard-'+key+' .live-set-focus');
+  if(focusView)delete focusView.dataset.set;
   const staleVerdict = document.querySelector('#excard-' + key + ' .verdict');
   if (staleVerdict && /Next time/.test(staleVerdict.textContent)) staleVerdict.remove();
   if (row) {
@@ -11739,7 +12098,7 @@ function unlogSet(key, si, exIdx) {
         card.classList.remove('completed');
         card.classList.add('expanded');
         const nameEl = card.querySelector('.ex-name');
-        if (nameEl) nameEl.innerHTML = liveExName(key, ex);
+        if (nameEl) nameEl.textContent = liveExName(key, ex);
       }
       if (!isAdd) {
         const segs = document.querySelectorAll('.wh-seg');
@@ -11747,6 +12106,7 @@ function unlogSet(key, si, exIdx) {
       }
     }
   }
+  refreshWorkoutFocus(key);
   updateProgressBadge();
 }
 
@@ -12393,12 +12753,24 @@ function startWorkoutFromHome(progId, sessId) {
     Object.values(existing.sets).some(arr => Array.isArray(arr) && arr.some(s => s && s.r > 0));
   const isPast = existing && (existing.editingWorkoutId || existing.isBackdated);
 
+  if (existing?.editingWorkoutId) {
+    confirmSheet({
+      title: 'Save changes before starting?',
+      body: 'Your edits will be saved to the original workout before starting the new session.',
+      confirmLabel: 'Save and start',
+      cancelLabel: 'Keep editing',
+      onConfirm: () => {
+        if(!archiveWorkoutToHistory(existing)) return showToastMsg('Could not save the workout. Your draft was kept.');
+        LS.remove('dcrgym_current_workout');
+        beginWorkout(progId, sessId);
+      }
+    });
+    return;
+  }
   if (existing && isPast) {
     confirmSheet({
       title: 'Unfinished session',
-      body: existing.editingWorkoutId
-        ? 'You have an unfinished edit session. Starting a new workout will discard your edits.'
-        : 'You have an unfinished backdated workout draft. Starting a new workout will discard this draft.',
+      body: 'You have an unfinished backdated workout draft. Starting a new workout will discard this draft.',
       confirmLabel: 'Start new workout',
       cancelLabel: 'Keep current',
       onConfirm: () => {
@@ -12623,7 +12995,7 @@ function confirmDeleteDraftWorkout() {
 function archiveAndExitSavedWorkout() {
   closeSheet(true);
   const saved = LS.get('dcrgym_current_workout');
-  if (saved?.sets && Object.values(saved.sets).some(arr=>Array.isArray(arr)&&arr.some(set=>set?.r>0)) && !archiveWorkoutToHistory(saved))return showToastMsg('Could not save the workout. Your draft was kept.');
+  if ((saved?.editingWorkoutId || (saved?.sets && Object.values(saved.sets).some(arr=>Array.isArray(arr)&&arr.some(set=>set?.r>0)))) && !archiveWorkoutToHistory(saved))return showToastMsg('Could not save the workout. Your draft was kept.');
   LS.remove('dcrgym_current_workout');
   renderHome();
 }
@@ -13563,6 +13935,135 @@ function renderMonthlyChart() {
     <div class="mc-list">${rows}</div>
   </div>`;
 }
+function getOverviewLifts(history) {
+  const lifts = new Map();
+  for (const w of history) {
+    if (!w || !w.sets || w._dupOf || w.partial) continue;
+    const ts = workoutDayTs(w);
+    if (!Number.isFinite(ts) || ts <= 0) continue;
+    const session = new Map();
+    for (const [key, sets] of Object.entries(w.sets)) {
+      if (key.endsWith('_wu') || !Array.isArray(sets)) continue;
+      const name = stripSuperset(resolveWorkoutSetExName(w, key, sets) || '');
+      const id = normalizeEx(name);
+      const val = getTopSetE1RM(sets.filter(s => s && !s._deleted && !s._removed && Number.isFinite(Number(s.w)) && Number.isFinite(Number(s.r))));
+      if (!id || !(val > 0) || !Number.isFinite(val)) continue;
+      if (!session.has(id) || session.get(id).val < val) session.set(id, { name, val });
+    }
+    for (const [id, point] of session) {
+      if (!lifts.has(id)) lifts.set(id, { id, name: point.name, points: [] });
+      lifts.get(id).points.push({ ts, val: point.val });
+    }
+  }
+  return Array.from(lifts.values()).map(lift => ({
+    ...lift, points: lift.points.sort((a, b) => a.ts - b.ts).slice(-8)
+  })).sort((a, b) => Number(b.points.length > 1) - Number(a.points.length > 1) ||
+    b.points.at(-1).ts - a.points.at(-1).ts || a.name.localeCompare(b.name));
+}
+
+function renderOverviewTrend(lift) {
+  if (!lift) return '<p class="pg-overview-note">Log a weighted working set to see your strength trend.</p>';
+  const unit = getWeightUnit();
+  const { points } = lift;
+  const vals = points.map(p => Math.round(dispW(p.val)));
+  const latest = vals.at(-1);
+  if (points.length < 2) return `<div class="pg-trend-reading"><strong>${latest} <small>${unit}</small></strong></div>
+    <p class="pg-overview-note">Estimated one-rep max · 1 session. Log another to see a trend.</p>`;
+  const delta = latest - vals[0];
+  const change = delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${unit}`;
+  const yMax = Math.max(...vals), yMin = Math.min(...vals);
+  const margin = Math.max(1, Math.ceil((yMax - yMin) * 0.12));
+  const high = yMax + margin, low = Math.max(0, yMin - margin);
+  const x = i => 37 + (270 * i / (vals.length - 1));
+  const y = v => 86 - 67 * (v - low) / (high - low);
+  const coord = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const dayLabel = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const guides = [high, Math.round((high + low) / 2), low].map(v => `
+    <path d="M37 ${y(v)}H310" class="pg-trend-grid"/>
+    <text x="29" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('');
+  const dots = vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === vals.length - 1 ? 4.5 : 2.8}" class="pg-trend-dot"><title>${dayLabel(points[i].ts)}: ${v} ${unit}</title></circle>`).join('');
+  return `<div class="pg-trend-reading"><strong>${latest} <small>${unit}</small></strong><span class="pg-overview-chip">${change} · ${points.length} sessions</span></div>
+    <p class="pg-overview-note">Estimated one-rep max · recent sessions</p>
+    <svg class="pg-trend-svg" viewBox="0 0 315 111" role="img" aria-label="Estimated one-rep max: ${vals[0]} to ${latest} ${unit} across ${points.length} logged sessions.">
+      <defs><linearGradient id="pg-trend-wash" x2="0" y2="1"><stop stop-color="#dce9dd"/><stop offset="1" stop-color="#f8faf6"/></linearGradient></defs>
+      ${guides}
+      <polygon points="${coord.join(' ')} 307,87 37,87" fill="url(#pg-trend-wash)"/>
+      <polyline points="${coord.join(' ')}" class="pg-trend-line"/>
+      ${dots}
+      <text x="37" y="105">${dayLabel(points[0].ts)}</text>
+      <text x="307" y="105" text-anchor="end">${dayLabel(points.at(-1).ts)}</text>
+    </svg>`;
+}
+
+function selectOverviewLift(value) {
+  const selected = ST._overviewLifts?.[Number(value)];
+  const panel = document.getElementById('pg-overview-trend');
+  if (!selected || !panel) return;
+  ST._overviewLiftId = selected.id;
+  panel.innerHTML = renderOverviewTrend(selected);
+}
+
+function renderOverviewWeek(history, now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  start.setDate(start.getDate() - start.getDay()); // match existing calendar and weekly stats
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return { d, count: 0 };
+  });
+  const byDay = new Map(days.map(day => [localDateKey(day.d.getTime()), day]));
+  for (const w of history) {
+    if (!w || w._dupOf) continue;
+    const ts = workoutDayTs(w);
+    const day = ts && byDay.get(localDateKey(ts));
+    if (day) day.count++;
+  }
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  return `<section class="pg-overview-card pg-overview-week" aria-labelledby="pg-week-heading">
+    <div class="pg-overview-row"><h2 id="pg-week-heading">This week</h2><span class="pg-overview-chip">${total} workout${total === 1 ? '' : 's'}</span></div>
+    <ol>${days.map(({d, count}) => `<li><span aria-hidden="true">${d.toLocaleDateString('en-US',{weekday:'short'})}</span><span class="pg-day-mark${count ? ' is-logged' : ''}" aria-hidden="true">${count > 1 ? count : count ? '✓' : '·'}</span><span class="pg-overview-sr">${d.toLocaleDateString('en-US',{weekday:'long'})}: ${count} workout${count === 1 ? '' : 's'}</span></li>`).join('')}</ol>
+  </section>`;
+}
+
+function openOverviewLatest() {
+  const w = ST._overviewLatest;
+  if (!w) return;
+  const ts = workoutDayTs(w);
+  openCalDay(w.id || w.endTime, new Date(ts).toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric'}));
+}
+
+function renderProgressOverview(mt, mtPct) {
+  const history = getHistory();
+  ST._overviewLifts = getOverviewLifts(history);
+  const lifts = ST._overviewLifts;
+  const liftIndex = Math.max(0, lifts.findIndex(x => x.id === ST._overviewLiftId));
+  const latest = history.filter(w => w && !w._dupOf && workoutDayTs(w) > 0)
+    .sort((a, b) => (Number(b.endTime) || workoutDayTs(b)) - (Number(a.endTime) || workoutDayTs(a)))[0];
+  ST._overviewLatest = latest || null;
+  return `<div class="pg-overview">
+    <section class="pg-overview-card" aria-labelledby="pg-strength-heading">
+      <div class="pg-overview-row"><h2 id="pg-strength-heading">Strength trend</h2></div>
+      ${lifts.length ? `<div class="pg-lift-control"><select aria-label="Change lift" onchange="selectOverviewLift(this.value)" class="pg-lift-select">${lifts.map((lift, i) => `<option value="${i}"${i === liftIndex ? ' selected' : ''}>${escHtml(lift.name)}</option>`).join('')}</select></div>` : ''}
+      <div id="pg-overview-trend" aria-live="polite">${renderOverviewTrend(lifts[liftIndex])}</div>
+    </section>
+    ${renderOverviewWeek(history)}
+    <section aria-labelledby="pg-latest-heading">
+      <div class="pg-overview-row pg-latest-head"><h2 id="pg-latest-heading">Latest session</h2><button type="button" class="pg-overview-link" onclick="setProgressTab('log')">See log <span aria-hidden="true">›</span></button></div>
+      ${latest ? `<button type="button" class="pg-overview-card pg-latest-row" onclick="openOverviewLatest()"><span><b>${escHtml(latest.sessionName || 'Workout')}</b><small>${new Date(workoutDayTs(latest)).toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric'})} · ${formatDuration(workoutDuration(latest))}</small></span><span aria-hidden="true">›</span></button>` :
+        '<div class="pg-overview-card"><p class="pg-overview-note">No sessions logged yet.</p></div>'}
+    </section>
+    <details class="pg-overview-more"><summary>More progress</summary>
+      <button class="hist-month-card" onclick="setProgressTab('monthly')" aria-label="${mt.count} of ${mt.target} workouts this month. Open the monthly chart.">
+        <div class="hm-top"><span class="hsi-label">Workouts in ${mt.monthName}</span>
+        <span class="hm-val"><span class="hm-count">${mt.count}</span><span class="hm-of"> / ${mt.target}</span><span class="hm-chev" aria-hidden="true">›</span></span></div>
+        <div class="hm-bar"><div class="hm-fill${mt.count >= mt.target ? ' hm-done' : ''}" style="width:${mtPct}%"></div></div>
+        <div class="hm-sub">Target ${mt.target}: 4.5 a week on average</div>
+      </button>
+      ${renderInsightsCard()}${renderFiveWeekCalendar()}
+    </details>
+  </div>`;
+}
+
 function setProgressTab(t) {
   if (t === 'recent') t = 'log';
   if (ST.progressTab === t) return;
@@ -13589,21 +14090,7 @@ function renderHistory() {
 
   let body = '';
   if (tab === 'overview') {
-    body = `
-    <!-- ota-34 (1): workouts this month vs target -->
-    <button class="hist-month-card" onclick="setProgressTab('monthly')" aria-label="${mt.count} of ${mt.target} workouts this month. Open the monthly chart.">
-      <div class="hm-top">
-        <span class="hsi-label">Workouts in ${mt.monthName}</span>
-        <span class="hm-val"><span class="hm-count">${mt.count}</span><span class="hm-of"> / ${mt.target}</span><span class="hm-chev" aria-hidden="true">›</span></span>
-      </div>
-      <div class="hm-bar"><div class="hm-fill${mt.count >= mt.target ? ' hm-done' : ''}" style="width:${mtPct}%"></div></div>
-      <div class="hm-sub">Target ${mt.target}: 4.5 a week on average</div>
-    </button>
-
-    ${renderInsightsCard()}
-
-    <!-- Calendar View -->
-    ${renderFiveWeekCalendar()}`;
+    body = renderProgressOverview(mt, mtPct);
   } else if (tab === 'monthly') {
     body = `<button class="pg-back" onclick="setProgressTab('overview')">‹ Overview</button>${renderMonthlyChart()}`;
   } else if (tab === 'strength') {
@@ -13620,6 +14107,7 @@ function renderHistory() {
     <div style="padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px 4px;">
       <div style="font-size: var(--fs-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 4px; font-weight: 700;">Training Log</div>
       <h1 style="font-family: var(--font-hero); font-style: italic; font-size: 2.1rem; font-weight: 600; color: var(--text-primary); line-height: 1.1; letter-spacing: -0.015em; margin: 0;">Progress</h1>
+      <p style="margin:4px 0 0;color:var(--text-secondary);font-size:var(--fs-sm);">Your training at a glance</p>
     </div>
     <div class="history-tabs four" role="tablist">${tabBtn('overview', 'Overview')}${tabBtn('strength', 'Strength')}${tabBtn('strain', 'Strain')}${tabBtn('log', 'Log')}</div>
     ${body}
@@ -13851,10 +14339,12 @@ function editCompletedWorkout(workoutId) {
     Maps('workout');
   };
 
-  if (existing && hasLogged) {
+  if (existing && (hasLogged || existing.editingWorkoutId)) {
     confirmSheet({
       title: 'Workout in progress',
-      body: 'You have a live workout session with logged sets. Editing an old workout will cancel and archive your current live session. Proceed?',
+      body: existing.editingWorkoutId
+        ? 'Your changes will be saved to the original workout before you open this one.'
+        : 'You have a live workout session with logged sets. Editing an old workout will archive your live session. Proceed?',
       confirmLabel: 'Yes, proceed',
       cancelLabel: 'Cancel',
       destructive: true,
@@ -14323,6 +14813,7 @@ function renderSettings() {
     ${ST.defaultProgram===SBS_ID||LS.get(SBS_KEY,null)?`<div class="sbs-panel"><strong>SBS Hypertrophy</strong><div class="sbs-actions"><button class="btn btn-sheet-secondary" onclick="sbsOpenSetup()">Training maxes and workout setup</button></div></div>`:''}
   <div class="screen-content">
     <div class="page-header"><h1>Settings</h1></div>
+    ${backupStatusHTML()}
 
     <div class="settings-section">
       <div class="settings-section-title">Profile</div>
@@ -14364,9 +14855,6 @@ function renderSettings() {
           <button onclick="exportJSON()" class="btn-sm">JSON</button>
         </div>
       </div>
-      <div class="settings-row"><label>Restore from JSON</label>
-        <input type="file" accept=".json" onchange="importJSON(this)" style="font-size:var(--fs-md);max-width:160px">
-      </div>
       <div class="settings-row"><label>Google Sheets URL</label>
         <input type="url" value="${escHtml(s.sheets||'').replace(/"/g, '&quot;')}" placeholder="Apps Script URL"
           onchange="saveSetting('sheets',this.value)" style="font-size:var(--fs-sm);width:160px">
@@ -14375,12 +14863,6 @@ function renderSettings() {
         ${isKeyPaired() ? '' : '<button class="btn-sm" onclick="pairKeyFromSettings()">Pair</button>'}
       </div>
       ${deletedWorkoutsSettingsHTML()}
-      <div class="settings-row"><label>Recover from cloud</label>
-        <button id="recover-btn" onclick="recoverFromCloud()" style="background:oklch(25% 0.01 40);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:var(--fs-md);cursor:pointer;font-family:var(--font-mono);letter-spacing:0.04em">Recover ↓</button>
-      </div>
-      <div class="settings-row"><label>Cloud sync<br><span style="font-weight:normal;color:var(--muted);font-size:var(--fs-sm);font-variant-numeric:tabular-nums">${cloudSyncStatus()}</span>${ST.lastSyncDetail ? `<br><span id="sync-detail" class="settings-sub">${syncResultLines(ST.lastSyncDetail).join('<br>')}</span>` : ''}</label>
-        <button id="sync-now-btn" onclick="manualSync()" class="btn-sm">Sync Now</button>
-      </div>
       <div class="settings-row" style="cursor:pointer" onclick="clearHistoryConfirm()">
         <label class="settings-danger" style="cursor:pointer">Clear all history</label>
         <span style="color:var(--muted)">›</span>
@@ -15908,8 +16390,8 @@ function drainSyncQueue() {
   return _drainRun;
 }
 async function _drainSyncQueueOnce() {
-  const s = getSettings();
-  if (!s.sheets) return;
+  const destination = getSettings().sheets;
+  if (!destination) return;
   let queue = LS.get('dcrgym_sync_queue', []);
   // ota-35: while the old script's backup is blocked, a queued backup can't go through; a fresh
   // copy goes with every sync anyway, so it isn't kept waiting (workout rows always stay queued).
@@ -15924,7 +16406,7 @@ async function _drainSyncQueueOnce() {
   for (const item of queue) {
     if (!item || !item.payload) { done.add(sentKey(item)); continue; }
     try {
-      const resp = await sheetsFetch(s.sheets, {
+      const resp = await sheetsFetch(destination, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: sheetsBody(item.payload)
       });
@@ -15936,7 +16418,7 @@ async function _drainSyncQueueOnce() {
           if (item.payload.action === 'syncWorkouts' && Array.isArray(item.payload.workouts)) {
             markRowsSynced(item.payload.workouts.map(w => w && w.id));
           }
-          if (item.payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
+          if (item.payload.action === 'saveState') recordBackupAccepted(destination);
           done.add(sentKey(item));
           continue;
         }
@@ -16021,11 +16503,11 @@ function isBackupCellFull(data) {
   return /50,?000|maximum of .*characters|single cell|too (long|large)/i.test(e);
 }
 async function postToSheets(payload) {
-  const s = getSettings();
-  if (!s.sheets || IS_PREVIEW) return false;
+  const destination = getSettings().sheets;
+  if (!destination || IS_PREVIEW) return false;
   enqueueSyncPayload(payload);
   try {
-    const r = await sheetsFetch(s.sheets, {
+    const r = await sheetsFetch(destination, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: sheetsBody(payload),
@@ -16037,7 +16519,7 @@ async function postToSheets(payload) {
         LS.set('dcrgym_last_sync', Date.now());
         ST.lastCloudSyncError = null;
         ST._sheetsOkAt = Date.now();
-        if (payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
+        if (payload.action === 'saveState') recordBackupAccepted(destination);
         if (payload.action === 'syncWorkouts' && Array.isArray(payload.workouts)) {
           markRowsSynced(payload.workouts.map(w => w && w.id));
         }
@@ -16245,6 +16727,10 @@ async function manualSync() {
   try {
     // PULL BEFORE PUSH — merge cloud in first, then flush queue, backfill, push.
     const d = await runSyncNow();
+    if (getSettings().sheets !== s.sheets) {
+      if (ST.screen === 'settings') renderSettings();
+      return;
+    }
     const added = d.added || 0;
     const pushOk = !!d.pushOk;
     const det = document.getElementById('sync-detail');
@@ -16254,14 +16740,15 @@ async function manualSync() {
       renderHome();
       if (ST.screen === 'history') renderHistory();
     }
-    if (btn) {
-      if (pushOk) {
-        btn.textContent = added > 0 ? `Synced (+${added}) ✓` : 'Synced ✓';
-      } else {
-        btn.textContent = added > 0 ? `Local +${added} (Cloud Offline)` : `Saved Locally (${getHistory().length})`;
-      }
-      setTimeout(()=>{ btn.textContent='Sync Now'; btn.disabled=false; }, 2500);
+    // Refresh the display from the same read-only evidence after a user-initiated sync.
+    if (ST.screen === 'settings') renderSettings();
+    const refreshedBtn = document.getElementById('sync-now-btn') || btn;
+    if (refreshedBtn) {
+      refreshedBtn.disabled = true;
+      refreshedBtn.textContent = pushOk ? 'Synced ✓' : 'Not fully synced';
+      setTimeout(() => { if (refreshedBtn.isConnected) { refreshedBtn.textContent = 'Sync Now'; refreshedBtn.disabled = false; } }, 2500);
     }
+
   } catch(e) {
     if (btn) { btn.textContent = 'Saved Locally'; setTimeout(()=>{ btn.textContent='Sync Now'; btn.disabled=false; }, 2500); }
   }
