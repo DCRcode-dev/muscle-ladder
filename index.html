@@ -8892,11 +8892,21 @@ function syncHealth() {
   else if (err === BACKUP_FULL_MSG) parts.push('restore copy not saved');   // ota-36
   return { text: parts.join(' · '), stale, queued: q, err };
 }
-// Display-only: the last accepted restore snapshot is separate from the Sheet row ledger.
+// Save only local proof metadata, not a second copy of the workout history.
+function recordBackupAccepted(destination) {
+  const at = Date.now();
+  LS.set('dcrgym_last_backup_saved', at);
+  LS.set('dcrgym_backup_receipt', { destination, at });
+  LS.remove('dcrgym_backup_blocked');
+}
+// Display-only: restore acceptance is separate from the Sheet row ledger.
 function backupStatusModel() {
-  const configured = !!getSettings().sheets;
+  const destination = getSettings().sheets;
+  const configured = !!destination;
   const hist = getHistory().filter(w => w && w.id);
-  const last = Number(LS.get('dcrgym_last_backup_saved', 0)) || 0;
+  const prior = Number(LS.get('dcrgym_last_backup_saved', 0)) || 0;
+  const receipt = LS.get('dcrgym_backup_receipt', null);
+  const last = configured && receipt?.destination === destination ? Number(receipt.at) || 0 : 0;
   const q = LS.get('dcrgym_sync_queue', []);
   const queued = Array.isArray(q) ? q.length : 0;
   const rowWaiters = configured && ST.serverV2 ? unsyncedRowWorkouts() : [];
@@ -8909,11 +8919,15 @@ function backupStatusModel() {
   const title = !configured ? 'Local only' : pending ? `${pending} workout${pending === 1 ? '' : 's'} waiting for Sheets` :
     failed ? 'Cloud backup needs attention' : queued ? 'Changes still to upload' : inferred ? 'Newer workout on this device' :
     !last ? 'Cloud backup not confirmed' : 'Cloud backup saved';
-  return {configured,last,queued,pending,newest,local:hist.length,attention,title};
+  return {configured,last,prior,queued,pending,newest,local:hist.length,attention,title};
 }
 function backupStatusHTML() {
   const b = backupStatusModel();
-  const previous = b.last ? 'Last restore backup accepted ' + syncRelTime(b.last) + '.' : 'No restore backup has been confirmed yet.';
+  // Do not re-show the prior endpoint's success underneath an unconfirmed URL.
+  const detail = b.last || (!b.prior && ST.lastSyncDetail?.stateOk === false) ? ST.lastSyncDetail : null;
+  const previous = b.last ? 'Last restore backup accepted ' + syncRelTime(b.last) + '.' :
+    b.prior ? 'An earlier backup was accepted. This Sheets URL is not yet confirmed.' :
+      'No restore backup has been confirmed yet.';
   const storage = `${b.local} workout${b.local === 1 ? '' : 's'} in this device’s history` +
     (b.newest ? ' · Latest logged workout ' + new Date(b.newest).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '');
   const desc = !b.configured ? 'Set up Google Sheets below to enable cloud backup.' :
@@ -8951,7 +8965,7 @@ function backupStatusHTML() {
       <button type="button" id="sync-now-btn" onclick="manualSync()" class="btn-sm" ${b.configured ? '' : 'disabled'}>Sync Now</button>
       <button type="button" onclick="exportJSON()" class="btn-sm">Export a copy</button>
     </div>
-    <div id="sync-detail" class="settings-sub" role="status">${ST.lastSyncDetail ? syncResultLines(ST.lastSyncDetail).join('<br>') : ''}</div>
+    <div id="sync-detail" class="settings-sub" role="status">${detail ? syncResultLines(detail).join('<br>') : ''}</div>
     <details class="backup-tools"><summary>Restore options</summary>
       <p>Restore is separate from Sync Now. A restore checks for missing workouts and merges them; it does not erase your device history.</p>
       <div class="backup-actions">
@@ -16350,8 +16364,8 @@ function drainSyncQueue() {
   return _drainRun;
 }
 async function _drainSyncQueueOnce() {
-  const s = getSettings();
-  if (!s.sheets) return;
+  const destination = getSettings().sheets;
+  if (!destination) return;
   let queue = LS.get('dcrgym_sync_queue', []);
   // ota-35: while the old script's backup is blocked, a queued backup can't go through; a fresh
   // copy goes with every sync anyway, so it isn't kept waiting (workout rows always stay queued).
@@ -16366,7 +16380,7 @@ async function _drainSyncQueueOnce() {
   for (const item of queue) {
     if (!item || !item.payload) { done.add(sentKey(item)); continue; }
     try {
-      const resp = await sheetsFetch(s.sheets, {
+      const resp = await sheetsFetch(destination, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: sheetsBody(item.payload)
       });
@@ -16378,7 +16392,7 @@ async function _drainSyncQueueOnce() {
           if (item.payload.action === 'syncWorkouts' && Array.isArray(item.payload.workouts)) {
             markRowsSynced(item.payload.workouts.map(w => w && w.id));
           }
-          if (item.payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
+          if (item.payload.action === 'saveState') recordBackupAccepted(destination);
           done.add(sentKey(item));
           continue;
         }
@@ -16463,11 +16477,11 @@ function isBackupCellFull(data) {
   return /50,?000|maximum of .*characters|single cell|too (long|large)/i.test(e);
 }
 async function postToSheets(payload) {
-  const s = getSettings();
-  if (!s.sheets || IS_PREVIEW) return false;
+  const destination = getSettings().sheets;
+  if (!destination || IS_PREVIEW) return false;
   enqueueSyncPayload(payload);
   try {
-    const r = await sheetsFetch(s.sheets, {
+    const r = await sheetsFetch(destination, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: sheetsBody(payload),
@@ -16479,7 +16493,7 @@ async function postToSheets(payload) {
         LS.set('dcrgym_last_sync', Date.now());
         ST.lastCloudSyncError = null;
         ST._sheetsOkAt = Date.now();
-        if (payload.action === 'saveState') { LS.set('dcrgym_last_backup_saved', Date.now()); LS.remove('dcrgym_backup_blocked'); }
+        if (payload.action === 'saveState') recordBackupAccepted(destination);
         if (payload.action === 'syncWorkouts' && Array.isArray(payload.workouts)) {
           markRowsSynced(payload.workouts.map(w => w && w.id));
         }
@@ -16687,6 +16701,10 @@ async function manualSync() {
   try {
     // PULL BEFORE PUSH — merge cloud in first, then flush queue, backfill, push.
     const d = await runSyncNow();
+    if (getSettings().sheets !== s.sheets) {
+      if (ST.screen === 'settings') renderSettings();
+      return;
+    }
     const added = d.added || 0;
     const pushOk = !!d.pushOk;
     const det = document.getElementById('sync-detail');
