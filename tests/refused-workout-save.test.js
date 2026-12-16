@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),path=require('node:path');
+const {boot}=require('./harness');
+const {win:w,errors}=boot(path.resolve(__dirname,'../index.html'),{dcrgym_history:[],dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_repairs_frozen:true,dcrgym_schema_version:3});
+try{
+  w.eval(`ST.currentProgram='p14';ST.currentSession='p14_s1';ST.screen='workout';ST.workoutStart=Date.now()-61000;
+    ST.workoutStartedAt=ST.workoutStart;ST.durationSecs=61;ST.durationTimer=setInterval(()=>{},1000);
+    ST.workoutSets={'p14_s1_0':[{w:95,r:8,ts:Date.now()-1000}]};ST.workoutDrafts={'p14_s1_0-1':{w:'100',r:'8'}};
+    saveNow();startRestTimer(90,'Bench','Set 2','',false,{...restWorkoutIdentity(),key:'p14_s1_0',index:0,loggedAt:ST.workoutSets.p14_s1_0[0].ts});`);
+  const snap=()=>w.eval('JSON.stringify([ST.workoutStart,ST.workoutStartedAt,ST.workoutEnd,ST.durationSecs,ST.durationTimer,ST.restActive,ST.restEndTime,ST.restTicker,ST.restSetOwner])');
+  const before=snap(), saved=w.localStorage.getItem('dcrgym_current_workout'), history=w.localStorage.getItem('dcrgym_history');
+  const save=w.saveHistory;
+  w.saveHistory=()=>false;
+  w.commitWorkout();
+  assert.equal(snap(),before,'refused normal finish leaves the timer and draft untouched');
+  w.finishAtLastSet();
+  assert.equal(snap(),before,'refused last-set finish leaves the duration clock and timestamps untouched');
+  assert.equal(w.localStorage.getItem('dcrgym_current_workout'),saved);
+  assert.equal(w.localStorage.getItem('dcrgym_history'),history);
+  w.saveHistory=save;
+  w.eval('ST._autoFinished=true;');
+  w.finishAtLastSet();
+  assert.equal(w.eval('ST.restActive'),false);
+  assert.equal(w.eval('ST.durationTimer'),null);
+  assert.equal(w.localStorage.getItem('dcrgym_current_workout'),null);
+  assert.equal(w.eval('getHistory().length'),1);
+  assert.equal(w.eval('getHistory()[0]._endedAtLastSet'),true);
+  w.eval(`ST.currentProgram='p14';ST.currentSession='p14_s1';ST.workoutCommitted=false;ST.workoutStart=Date.now()-1000;
+    ST.durationTimer=setInterval(()=>{},1000);ST.workoutSets={'p14_s1_0':[{w:100,r:8,ts:Date.now()}]};
+    startRestTimer(90,'Bench','Set 2','',false);saveNow();`);
+  w._cleanExitWorkout(false);
+  assert.equal(w.eval('ST.restActive'),false);
+  assert.equal(w.eval('ST.durationTimer'),null);
+  assert.equal(w.localStorage.getItem('dcrgym_current_workout'),null);
+  assert.equal(w.eval('getHistory().length'),1,'discard must not create a history entry');
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('PASS save refusal keeps draft/rest/timing; confirmed save and explicit discard clear both timers');
+}finally{w.close();}
