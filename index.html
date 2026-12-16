@@ -6869,7 +6869,9 @@ function sbsSave(state) {
   if (IS_PREVIEW) return;
   if(state.rest&&state.restUpdatedAt==null)state.restUpdatedAt=state.updatedAt||Date.now();
   state.updatedAt=Date.now();
-  LS.set(SBS_KEY,state); idbSet(SBS_KEY,state);
+  if (LS.set(SBS_KEY,state) === false) return false;
+  idbSet(SBS_KEY,state);
+  return true;
 }
 function sbsMerge(local,remote) {
   if (!remote || typeof remote!=='object') return local;
@@ -6885,7 +6887,7 @@ function sbsMerge(local,remote) {
   const restFrom=configured.reduce((a,b)=>!a||restClock(b)>restClock(a)?b:a,null);
   return {...other,...active,...(restFrom?{rest:restFrom.rest,restUpdatedAt:restClock(restFrom)}:{}),cycleNumber:Math.max(local?.cycleNumber||1,remote.cycleNumber||1),slotFocus:SBS_FOCUS,
     perLift:same?union(local?.perLift,remote.perLift):active.perLift||{},
-    swaps:union(local?.swaps,remote.swaps),slotRest:union(local?.slotRest,remote.slotRest),tmDeltasByWorkout:union(local?.tmDeltasByWorkout,remote.tmDeltasByWorkout),
+    swaps:union(local?.swaps,remote.swaps),workoutDefaults:union(local?.workoutDefaults,remote.workoutDefaults),slotRest:union(local?.slotRest,remote.slotRest),tmDeltasByWorkout:union(local?.tmDeltasByWorkout,remote.tmDeltasByWorkout),
     nonTmLastPerformance:union(local?.nonTmLastPerformance,remote.nonTmLastPerformance)};
 }
 function sbsReady(state=sbsState()) {return Object.values(state.perLift||{}).some(l=>l?.tmLb>0);}
@@ -6903,6 +6905,23 @@ function sbsAutoInitialize(state=sbsState(),hist=getHistory(),persist=false){
   return state;
 }
 function sbsName(key,state=sbsState()) {return state.swaps?.[key]?.name || sbsSlot(key)?.ex.name;}
+function sbsWorkoutDefault(key,state=sbsState()) {
+  const name=state.workoutDefaults?.[key]?.name;
+  if (!sbsSlot(key) || typeof name!=='string' || !name || !sbsOptionAllowed(name,key) ||
+      sbsSameExercise(name,sbsName(key,state))) return null;
+  const id=resolveAlias(normalizeEx(name));
+  return [...ST.blacklistedExercises].some(x=>resolveAlias(normalizeEx(x))===id)?null:name;
+}
+function sbsApplyWorkoutDefaults(sessionId) {
+  const state=sbsState();
+  for(let i=0;i<5;i++){
+    const key=sessionId+'_'+i, name=sbsWorkoutDefault(key,state);
+    if(!name)continue;
+    ST.workoutSubs[key]=name;
+    ST.workoutSubSource[key]='sbs-default';
+    ST.sbsEquipment[key]=sbsSavedEquipment(key,name,state);
+  }
+}
 function sbsHasTmSet(w) {
   if(w.partial)return false;
   return [0,1].some(i=>(w.sets?.[w.sessionId+'_'+i]||[]).some(x=>x && x.r>0 && !x._deleted && !x._removed));
@@ -6913,7 +6932,7 @@ function sbsNeedsWeekOne(lift) {
 }
 function sbsSlotBackupAllowed(key,actualName,defaultName,workout,journal){
   if(!actualName||sbsSameExercise(actualName,defaultName))return true;
-  if(!journal?.useSlotBackupAdjustment)return false;
+  if(workout.subSource?.[key]==='sbs-default' || !journal?.useSlotBackupAdjustment)return false;
   const reported=workout.subs?.[key], listed=sbsSlot(key)?.ex?.substitutions||[];
   return (reported&&sbsSameExercise(reported,actualName))||
     listed.some(name=>sbsSameExercise(name,actualName));
@@ -7169,21 +7188,22 @@ function sbsIdentifyEquipment(key,label){
   saveNow();rerenderCard(key);
 }
 
-function sbsPrescribe(key,week,p,name) {
+function sbsPrescribe(key,week,p,name,{planned=false}={}) {
+  const substituteAdvice=wave=>sbsBackupAdvice(key,name,wave,(!planned&&ST.sbsEquipment?.[key])||sbsSavedEquipment(key,name));
   const wave=sbsWaveFor(key,week), slot=sbsSlot(key);
   if(!slot)return null;
   if(wave){
     const lift=p.lifts[key];
     const equip=sbsEquipment(name);
     if(!sbsSameExercise(name,sbsName(key))){
-      const advice = sbsBackupAdvice(key,name,wave,ST.sbsEquipment?.[key]||sbsSavedEquipment(key,name));
+      const advice = substituteAdvice(wave);
       return {...wave,load:advice.suggested,lift,backup:advice};
     }
     if(!lift?.tmLb)return {...wave,load:null,lift,unseeded:true};
     return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor),lift};
   }
   if(!sbsSameExercise(name,sbsName(key))){
-    const advice=sbsBackupAdvice(key,name,null,ST.sbsEquipment?.[key]||sbsSavedEquipment(key,name));
+    const advice=substituteAdvice(null);
     return {load:advice.suggested,backup:advice};
   }
   const perf=p.nonTm[key], high=Number(slot.ex.reps.split('–').at(-1));
@@ -7220,7 +7240,7 @@ function trainingGlyphKind(name){
 function sbsProgramControls(){
   const state=sbsAutoInitialize(), prog=getProgramById(SBS_ID), p=sbsReplay(undefined,state), session=prog.sessions[p.day-1];
   if(p.finished)return `<section class="sbs-panel sbs-start-card training-hero"><h2>Cycle complete</h2>${sbsCycleChanges(p)}<button class="btn btn-primary" onclick="sbsRestart(false)">Start a new cycle</button></section>`;
-  const moves=[0,1].map(i=>{const k=session.id+'_'+i,n=sbsName(k,state),q=sbsPrescribe(k,p.week,p,n);const has=q.load>0;return `<li><span>${escHtml(n)}</span><strong${has?'':' data-unset'}>${has?sbsDisplayUnit(q.load)+' '+getWeightUnit():'Set during workout'}</strong></li>`;}).join('');
+  const moves=[0,1].map(i=>{const k=session.id+'_'+i,n=sbsWorkoutDefault(k,state)||sbsName(k,state),q=sbsPrescribe(k,p.week,p,n,{planned:true});const has=q.load>0;return `<li><span>${escHtml(n)}</span><strong${has?'':' data-unset'}>${has?sbsDisplayUnit(q.load)+' '+getWeightUnit():'Set during workout'}</strong></li>`;}).join('');
   const notice=sbsDeloadNotice(p.week);
   return `<section class="sbs-panel sbs-start-card training-hero"><div class="training-top"><div><span class="sbs-eyebrow">${sbsPhase(p.week)}</span><h2>Day ${p.day} · ${escHtml(session.name)}</h2></div>${trainingGlyph(trainingGlyphKind(session.exercises[0].name))}</div><ul class="sbs-main-lifts" aria-label="Main lifts">${moves}</ul>${notice?'<p>'+notice+'</p>':''}
     <button class="btn btn-primary" type="button" onclick="startWorkoutFromHome('sbs','${session.id}')">Start workout</button>
@@ -7410,7 +7430,7 @@ function sbsRefreshFeedback(key) {
   if(!last){box.textContent=sets?.[3]?.r?'Incomplete set log. No training max change.':'';return;}
   if(ST.isBackdated){box.textContent='Saved to history only. Training max unchanged.';return;}
   if(!sbsSlotBackupAllowed(key,last._name||liveExName(key,sbsSlot(key).ex),
-      saved?.defaultNames?.[key]||sbsName(key),{subs:ST.workoutSubs},saved||{useSlotBackupAdjustment:true})){
+      saved?.defaultNames?.[key]||sbsName(key),{subs:ST.workoutSubs,subSource:ST.workoutSubSource},saved||{useSlotBackupAdjustment:true})){
     box.textContent='Backup set logged. This workout does not change the slot training max.';return;
   }
   if(sbsRtfMap()[key]||last.rir>0){box.textContent='Not to failure. No training max change.';return;}
@@ -7439,6 +7459,7 @@ function sbsSubstituteOptions(key){
     seen.add(id);
     choices.push({name,tier,equipment:equipOf(info),info,selected:sbsSameExercise(name,current)});
   }
+  add(sbsWorkoutDefault(key),'Program');
   add(standard,'Program');
   for(const name of [...(slot.ex.substitutions||[]),slot.ex.name])add(name,'Program');
   for(const it of EXERCISE_LIBRARY)if(it.subMuscle===base.subMuscle)add(it.name,'Same target');
@@ -7464,22 +7485,65 @@ function sbsShowBackups(key){
   const slot=sbsSlot(key);
   if(!slot)return;
   const current=liveExName(key,slot.ex);
-  openSheet(`<div class="swap-head"><div class="bs-title">Swap ${escHtml(current)}</div><div class="bs-sub">For this workout only. Your program stays the same.</div></div>
+  const saved=sbsWorkoutDefault(key), canRemember=sbsCanSetWorkoutDefault(key);
+  openSheet(`<div class="swap-head"><div class="bs-title">Swap ${escHtml(current)}</div><div class="bs-sub">Choose for this workout, or remember it for this SBS slot.</div></div>
+    ${saved?`<div class="sbs-inline"><strong>Default: ${escHtml(saved)}</strong></div>`:''}
+    ${canRemember?`<label class="sbs-inline"><input id="sbs-make-default" type="checkbox"> Make default for this slot</label>
+    ${saved?`<button type="button" class="btn btn-sheet-ghost" onclick="sbsRestoreWorkoutDefault('${key}')">Restore program default</button>`:''}`:''}
     <input class="bs-search" type="search" aria-label="Search all exercises" placeholder="Search exercises or equipment" autocomplete="off" oninput="sbsFilterBackups('${key}',this.value)">
     <div id="sbs-substitute-results">${sbsSubstituteResults(key)}</div>`);
+}
+function sbsCanSetWorkoutDefault(key){
+  const slot=sbsSlot(key);
+  return !!slot && !IS_PREVIEW && !ST.editingWorkoutId && !ST.isBackdated && !ST.workoutCommitted &&
+    ST.currentProgram===SBS_ID && ST.currentSession==='sbs_s'+slot.day && !!ST.workoutStart &&
+    ![key,key+'_wu'].some(id=>ST.workoutSets[id]?.some(set=>set!=null));
+}
+function sbsStoreWorkoutDefault(key,name){
+  if(!sbsCanSetWorkoutDefault(key) || (name && !sbsOptionAllowed(name,key)))return false;
+  const state=sbsState(), prior=state.workoutDefaults?.[key];
+  if((prior?.name||null)===(name||null))return true;
+  const at=Math.max(Date.now(),(Number(prior?.updatedAt)||0)+1);
+  state.workoutDefaults={...state.workoutDefaults,[key]:{name:name||null,updatedAt:at}};
+  if(!sbsSave(state))return false;
+  bgSyncToSheets(null,true).catch(()=>{});
+  return true;
+}
+function sbsRestoreWorkoutDefault(key){
+  if(!sbsCanSetWorkoutDefault(key))return showToastMsg('Clear the logged sets and warm-up before changing this default.');
+  if(!sbsStoreWorkoutDefault(key,null))return showToastMsg('Default could not be saved. Nothing changed.');
+  sbsUseWorkoutSubstitute(key,sbsName(key),sbsSlot(key));
 }
 function sbsBackup(key,i){
   const slot=sbsSlot(key), name=sbsName(key);if(!slot)return;
   const pick=sbsSubstituteOptions(key)[i]?.name;
   if(!pick)return;
-  if(sbsSameExercise(pick,liveExName(key,slot.ex)))return closeSheet(false);
+  const remember=!!document.getElementById('sbs-make-default')?.checked;
+  if(!remember && sbsSameExercise(pick,liveExName(key,slot.ex)))return closeSheet(false);
   if(ST.workoutSets[key]?.some(x=>x&&x.r>0))return showToastMsg('Complete or undo this slot’s logged sets before switching equipment.');
   if(ST.workoutSets[key+'_wu']?.some(x=>x&&x.r>0))return showToastMsg('Undo the logged warm-up before switching equipment.');
-  if(sbsSameExercise(pick,name))delete ST.workoutSubs[key];else ST.workoutSubs[key]=pick;
-  if(ST.workoutZoneView)delete ST.workoutZoneView[key];
-  for(const id of Object.keys(ST.workoutDrafts||{}))if(id.startsWith(key+'-'))delete ST.workoutDrafts[id];
-  ST.sbsEquipment ||= {};
-  if(sbsSameExercise(pick,name))delete ST.sbsEquipment[key];else ST.sbsEquipment[key]=sbsSavedEquipment(key,pick);
+  if(remember){
+    if(!sbsCanSetWorkoutDefault(key))return showToastMsg('This workout cannot change a saved SBS default.');
+    if(!sbsStoreWorkoutDefault(key,sbsSameExercise(pick,name)?null:pick))
+      return showToastMsg('Default could not be saved. Nothing changed.');
+  }
+  sbsUseWorkoutSubstitute(key,pick,slot);
+}
+function sbsUseWorkoutSubstitute(key,pick,slot){
+  const name=sbsName(key), changed=!sbsSameExercise(pick,liveExName(key,slot.ex));
+  ST.workoutSubSource ||= {};
+  if(sbsSameExercise(pick,name)){delete ST.workoutSubs[key];delete ST.workoutSubSource[key];}
+  else {
+    ST.workoutSubs[key]=pick;
+    if(sbsSameExercise(pick,sbsWorkoutDefault(key)))ST.workoutSubSource[key]='sbs-default';
+    else delete ST.workoutSubSource[key];
+  }
+  if(changed){
+    if(ST.workoutZoneView)delete ST.workoutZoneView[key];
+    for(const id of Object.keys(ST.workoutDrafts||{}))if(id.startsWith(key+'-'))delete ST.workoutDrafts[id];
+    ST.sbsEquipment ||= {};
+    if(sbsSameExercise(pick,name))delete ST.sbsEquipment[key];else ST.sbsEquipment[key]=sbsSavedEquipment(key,pick);
+  }
   closeSheet(false);saveNow();renderWorkout();
 }
 function sbsPrepareLog(state,entry,histBefore,notFailure,isBackdated=ST.isBackdated,equipment=ST.sbsEquipment,plan=ST.sbsPlan) {
@@ -13186,7 +13250,7 @@ function beginWorkout(progId, sessId) {
   if (navigator.wakeLock) {
     navigator.wakeLock.request('screen').then(wl => { ST.wakeLock = wl; }).catch(() => {});
   }
-  applySlotDefaults();
+  if(progId===SBS_ID)sbsApplyWorkoutDefaults(sessId);else applySlotDefaults();
   applyAutoSubstitutions();
   saveNow();
   Maps('workout');
@@ -15695,7 +15759,7 @@ function previewSession(progId, sessId) {
   if (!sess) return;
   const sbs=prog.id===SBS_ID;
   const moves=sess.exercises.map((ex,i)=>({
-    name:sbs?sbsName(sess.id+'_'+i):stripSuperset(ex.name),
+    name:sbs?(sbsWorkoutDefault(sess.id+'_'+i)||sbsName(sess.id+'_'+i)):stripSuperset(ex.name),
     meta:sbs&&sbsWaveFor(sess.id+'_'+i,1)?'Programmed lift':Number(ex.workingSets)>0&&ex.reps?`${ex.workingSets} sets · ${ex.reps} reps`:''
   }));
   const muscles=[...new Set(moves.map(ex=>getMuscle(ex.name)).filter(m=>m&&m!=='Other'))];
