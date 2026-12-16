@@ -1463,6 +1463,23 @@ body.numpad-open #bottom-nav { transform: translateX(-50%) translateY(140%); }
   padding: 0 20px 40px;
 }
 .bottom-sheet.visible { transform: translateY(0); }
+/* Workout history uses its own modal so the workout editor and timer keep their state. */
+.active-history-btn{border:0;border-radius:10px;padding:0 8px;min-height:44px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--text);font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+#active-set-history{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:620px;max-height:76dvh;border:1px solid var(--border);border-radius:24px 24px 0 0;padding:16px 18px max(12px,env(safe-area-inset-bottom));background:var(--bg);color:var(--text);box-shadow:0 -12px 55px #2615052c;overflow:hidden}
+#active-set-history[open]{display:flex;flex-direction:column}
+#active-set-history::backdrop{background:#30231c62}
+#active-set-history header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#active-set-history h2{font-size:clamp(19px,5vw,24px);margin:2px 0 0;line-height:1.15}
+.active-history-label{text-transform:uppercase;font-size:10px;letter-spacing:.11em;font-weight:800;color:var(--text-secondary)}
+#active-set-history header button{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--card);color:var(--text);font-size:24px;cursor:pointer}
+.active-history-status{margin:4px 0 12px;padding:5px 9px;width:max-content;border-radius:10px;background:color-mix(in srgb,#748d78 17%,var(--bg));font-size:11px;font-weight:750}
+.active-history-scroll{overflow:auto;overscroll-behavior:contain}
+.active-history-session{border:1px solid var(--border);border-radius:16px;background:var(--card);padding:12px;margin-bottom:10px}
+.active-history-session h3{font-size:15px;margin:0}
+.active-history-session p{font-size:12px;margin:4px 0 8px;color:var(--text-secondary)}
+.active-history-session ul{padding:0;margin:0;list-style:none}
+.active-history-session li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:13px}
+body:has(#active-set-history[open]){overflow:hidden}
 .bs-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 20px; }
 .bs-title { font-size: var(--fs-xl); font-weight: 700; margin-bottom: 16px; }
 .bs-section-lbl { font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
@@ -2908,6 +2925,9 @@ button.hist-month-card:active { transform:scale(0.99); }
 @media(max-width:390px){#rest-island.pv-rest #rest-hud-ring{display:none}}
 #rest-island.pv-rest .ri-skip{color:#f6f4e9;background:#42594a}
 #rest-island.pv-rest.go {animation:none;background:#29523c}
+#rest-complete-dialog{max-width:min(88vw,420px);width:100%;padding:24px;border:0;border-radius:22px;background:#f7f5ea;color:#22352a;text-align:center;box-shadow:0 18px 55px #0006}
+#rest-complete-dialog::backdrop{background:#17291e88}
+#rest-complete-dialog button{width:100%;min-height:46px;border:0;border-radius:14px;background:#42594a;color:white;font:inherit;font-weight:700}
 #rest-island.pv-rest .ri-dismiss {display:none;color:#f6f4e9;background:#42594a;padding-inline:9px}
 #rest-island.pv-rest.go :is(.ri-add,.ri-subtract,.ri-skip) {display:none}
 #rest-island.pv-rest.go .ri-dismiss {display:inline-block}
@@ -3028,6 +3048,7 @@ body.rest-active #workout-pill.visible{bottom:calc(var(--nav-h) + 88px + env(saf
   </button>
 </nav>
 <!-- ── Rest Island — global floating capsule, follows you to every screen ── -->
+<dialog id="rest-complete-dialog" aria-labelledby="rest-complete-title"><h2 id="rest-complete-title">Rest complete</h2><p id="rest-complete-next"></p><button type="button" onclick="cancelRestTimer()">Dismiss</button></dialog>
 <div id="rest-island" class="pv-rest" role="region" aria-label="Rest timer">
   <div id="rest-hud-ring">
     <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
@@ -3211,7 +3232,7 @@ const PROGRAMS = [
             notes: ""
           },
           {
-            id: "chest_supported_t_bar_row", name: "Chest-Supported T-Bar Row", superset: null,
+            id: "chest_supported_t_bar_row", name: "Seated Cable Row", superset: null,
             warmupSets: "2–3", workingSets: 3, reps: "8–10",
             rest: "2–3 min",
             substitutions: ["Pendlay Row", "Dumbbell Row"],
@@ -3268,7 +3289,7 @@ const PROGRAMS = [
             notes: ""
           },
           {
-            id: "chest_supported_t_bar_row", name: "Chest-Supported T-Bar Row", superset: null,
+            id: "chest_supported_t_bar_row", name: "Seated Cable Row", superset: null,
             warmupSets: "2–3", workingSets: 3, reps: "8–10",
             rest: "2–3 min",
             substitutions: ["Dumbbell Row", "Cable Row"],
@@ -3555,7 +3576,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -3784,7 +3805,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4116,7 +4137,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4345,7 +4366,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4684,7 +4705,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "12–15",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4995,7 +5016,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -5287,16 +5308,16 @@ const PROGRAMS = [
             "notes": ""
           },
           {
-            "id": "t_bar_row",
-            "name": "Chest-Supported T-Bar Row",
+            "id": "seated_cable_row",
+            "name": "Seated Cable Row",
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
             "reps": "8–12",
             "rest": "90 sec",
             "substitutions": [
-              "Seated Cable Row",
-              "Barbell Row"
+              "Barbell Row",
+              "Chest-Supported Dumbbell Row"
             ],
             "notes": ""
           },
@@ -5439,8 +5460,8 @@ const PROGRAMS = [
             "notes": ""
           },
           {
-            "id": "one_arm_dumbbell_row",
-            "name": "Single-Arm Dumbbell Row",
+            "id": "chest_supported_dumbbell_row",
+            "name": "Chest-Supported Dumbbell Row",
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
@@ -5448,7 +5469,7 @@ const PROGRAMS = [
             "rest": "90 sec",
             "substitutions": [
               "Seated Cable Row",
-              "Chest-Supported Dumbbell Row"
+              "Barbell Row"
             ],
             "notes": ""
           },
@@ -5725,7 +5746,6 @@ const EXERCISE_REPOSITORY = [
   { name: 'Rope Straight-Arm Pulldown', muscle: 'Back', subMuscle: 'Lats (Pullover)', tag: 'Gym' },
   { name: 'Prone Superman Row (arms straight back)', muscle: 'Back', subMuscle: 'Lats (Pullover)', tag: 'Travel' },
   // Upper Back / Rhomboids / Rear Traps
-  { name: 'Chest-Supported T-Bar Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Barbell Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Pendlay Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Cable Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
@@ -6527,7 +6547,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.13 · ota-48 · sbs-workout-corrections';
+const APP_BUILD = '2026.12.16 · ota-49 · sbs-rest-and-progression';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -6829,7 +6849,7 @@ function sbsWaveFor(key,week) {
 }
 function sbsEquipment(name) {
   const n=normalizeEx(name);
-  if (n.includes('dumbbell')) return {floor:5,increment:2.5};
+  if (n.includes('dumbbell')) return {floor:5,increment:5};
   if (isBarbell(name, true) && !/^(hack squat|smith )/.test(n)) return {floor:45,increment:n.includes('overhead')?2.5:5};
   return {floor:0,increment:5};
 }
@@ -6875,7 +6895,7 @@ function sbsAutoInitialize(state=sbsState(),hist=getHistory(),persist=false){
   state.perLift={...original};
   const at=Date.now();
   for(const key of pending){
-    const name=sbsName(key,state), equip=sbsEquipment(name), evidence=sbsSeed(name,hist);
+    const name=sbsName(key,state), equip=sbsEquipment(name), evidence=sbsSeed(name,hist,true);
     const tm=evidence?Math.max(equip.floor,evidence.e1rm*.9):null;
     state.perLift[key]={tmLb:tm,cycleStartTmLb:tm,autoCalibrate:!tm,autoSource:evidence?{wLb:evidence.wLb,reps:evidence.reps,at:evidence.at,method:'epley-lb-v2'}:null,
       baseMultiplier:1,baseFloor:equip.floor,adjustmentMultiplier:1,roundingIncrementLb:equip.increment,tmPercentUsed:.9,manual:[],updatedAt:at};
@@ -6973,14 +6993,17 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           if(!lift||!wave)continue;
           if(!lift.tmLb){
             if(!wave.isDeload&&lift.autoCalibrate){
-              const evidence=sbsSeed(defaultWhenTrained,[{...w,sets:{[key]:sets}}]);
+              const evidence=sbsSeed(defaultWhenTrained,[{...w,sets:{[key]:sets.slice(0,1)}}]);
               if(evidence){
                 lift.tmLb=Math.max(activeFloor[key]??lift.baseFloor??0,evidence.e1rm*.9);
                 lift.derivedAutoSource={...evidence,method:'epley-lb-v2'};
                 lift.lastChangeReason='Learned from logged workout';
               }
             }
-            continue;
+          }
+          if (key==='sbs_s1_1' && week===1) {
+            const corrected=sbsInclineCorrectionCandidate(key,lift,{...state,tmDeltasByWorkout:{...entries,[w.id]:{...old,week}}},[w],2);
+            if(corrected) lift.tmLb=corrected.initial;
           }
           // A permanent exercise swap is a manual anchor, never attribute its new max to earlier sessions.
           const adj=sbsAdjust(lift.tmLb,logged,wave.target,wave.isDeload,activeMult[key]??lift.baseMultiplier??lift.adjustmentMultiplier??1,activeFloor[key]??lift.baseFloor??sbsEquipment(sbsName(key,state)).floor);
@@ -7025,9 +7048,10 @@ function sbsRecordedWeightLb(workout,set){
   if(workout?._unitLb===false)return weight*2.2046226218;
   return null; // No metadata: do not guess units from the size of the lift.
 }
-function sbsSeed(name,hist=getHistory()){
+function sbsSeed(name,hist=getHistory(),recent=false){
   let best=null;
-  for(const w of hist){
+  const evidence=recent?[...hist].sort((a,b)=>(b.endTime||b.startTime||0)-(a.endTime||a.startTime||0)):hist;
+  for(const w of evidence){
     if(!w||w._dupOf||w._deleted)continue;
     for(const [key,sets] of Object.entries(w.sets||{})){
       if(key.endsWith('_wu')||!Array.isArray(sets))continue;
@@ -7042,6 +7066,7 @@ function sbsSeed(name,hist=getHistory()){
         if(!best||e1rm>best.e1rm||(e1rm===best.e1rm&&at>best.at))best={wLb,reps:set.r,e1rm,at};
       }
     }
+    if(recent&&best)return best;
   }
   return best;
 }
@@ -7161,14 +7186,20 @@ function sbsPrescribe(key,week,p,name) {
       return {...wave,load:advice.suggested,lift,backup:advice};
     }
     if(!lift?.tmLb)return {...wave,load:null,lift,unseeded:true};
-    return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,lift.roundingIncrementLb,equip.floor),lift};
+    return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor),lift};
   }
   if(!sbsSameExercise(name,sbsName(key))){
     const advice=sbsBackupAdvice(key,name,null,ST.sbsEquipment?.[key]||sbsSavedEquipment(key,name));
     return {load:advice.suggested,backup:advice};
   }
   const perf=p.nonTm[key], high=Number(slot.ex.reps.split('–').at(-1));
-  if(!perf||!sbsSameExercise(perf.name,name))return {};
+  if(!perf||!sbsSameExercise(perf.name,name)){
+    if((key==='sbs_s3_2'||key==='sbs_s5_2')&&sbsSameExercise(name,slot.ex.name)){
+      const evidence=sbsSeed(name,getHistory(),true);
+      if(evidence)return {load:evidence.wLb};
+    }
+    return {};
+  }
   const up=perf.weightLb>0&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
   return {load:perf.weightLb+(up?sbsEquipment(name).increment:0),up};
 }
@@ -8103,6 +8134,49 @@ function noticeSheet(title, body) {
     <div class="confirm-actions">
       <button class="btn btn-primary" onclick="closeSheet()">OK</button>
     </div>`);
+}
+
+// Read-only history overlay. Never open a historical entry in the live editor.
+function showActiveSetHistory(button,key) {
+  const slot=slotForKey(key);
+  if (!slot || ST.screen!=='workout') return;
+  const name=liveExName(key,slot.ex), unit=getWeightUnit();
+  const cutoff=Number(ST.workoutStart)||Date.now();
+  const sessions=getHistory().filter(w=>{
+    const at=Number(w?.startTime||w?.endTime);
+    return w?.sets && !w._dupOf && !w._deleted && String(w.id)!==String(ST.editingWorkoutId) && at>0 && at<cutoff;
+  }).sort((a,b)=>Number(b.startTime||b.endTime)-Number(a.startTime||a.endTime)).flatMap(w=>{
+    const rows=Object.entries(w.sets).flatMap(([key,sets])=>{
+      if(key.endsWith('_wu') || !Array.isArray(sets)) return [];
+      const fallback=resolveWorkoutSetExName(w,key,sets);
+      return sets.flatMap((set,i)=>{
+        const reps=Number(set?.r);
+        if (set?._deleted||set?._removed||!Number.isFinite(reps)||reps<=0||!exercisesMatch(name,set?._name||fallback)) return [];
+        const raw=set.w, weight=Number(raw), recorded=w._unitLb===true?'lb':w._unitLb===false?'kg':'';
+        const shown=recorded&&recorded!==unit?weight*(unit==='kg'?1/LB_PER_KG:LB_PER_KG):weight;
+        const load=raw==null||raw===''||!Number.isFinite(weight)||set._suspect?'Load unavailable':
+          weight===0?'BW':formatWeight(Math.round(shown*10)/10)+' '+(recorded?unit:'(unit unrecorded)');
+        return ['<li><span>Set '+(i+1)+'</span><strong>'+escHtml(load)+' × '+reps+'</strong></li>'];
+      });
+    });
+    if (!rows.length) return [];
+    const date=new Date(Number(w.startTime||w.endTime)).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    return ['<article class="active-history-session"><h3>'+escHtml(date)+'</h3><p>'+escHtml(w.sessionName||'Workout')+'</p><ul>'+rows.join('')+'</ul></article>'];
+  });
+  let dialog=document.getElementById('active-set-history');
+  if (!dialog) {
+    dialog=document.createElement('dialog');
+    dialog.id='active-set-history';
+    dialog.setAttribute('aria-labelledby','active-set-history-title');
+    document.body.appendChild(dialog);
+  }
+  if (dialog.open) return;
+  dialog.innerHTML='<header><div><span class="active-history-label">Exercise history</span><h2 id="active-set-history-title">'+escHtml(name)+'</h2></div><button type="button" aria-label="Close history">×</button></header>'+
+    '<p class="active-history-status">'+(ST.editingWorkoutId?'Workout edit still open':ST.isBackdated?'Workout draft still open':'Workout still running')+'</p>'+
+    '<div class="active-history-scroll" tabindex="0" aria-label="Past sessions">'+(sessions.length?sessions.join(''):'<p>No earlier sets logged for this exercise.</p>')+'</div>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{if(button?.isConnected)button.focus({preventScroll:true});},{once:true});
+  dialog.showModal();
 }
 
 function getLastPerformance(exName) {
@@ -9640,6 +9714,7 @@ function scheduleRestNotification(delay) {
   }
 }
 function startRestTimer(seconds, exName, nextText, afterText, isLast, owner=null) {
+  document.getElementById('rest-complete-dialog')?.close?.();
   if (ST.restGoTimeout) { clearTimeout(ST.restGoTimeout); ST.restGoTimeout = null; }
   if (ST.restHapticInterval) { clearInterval(ST.restHapticInterval); ST.restHapticInterval = null; }
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -9686,6 +9761,7 @@ function addRestTime(secs) {
 }
 
 function cancelRestTimer() {
+  document.getElementById('rest-complete-dialog')?.close?.();
   ST.restActive = false;
   ST.restExpired = false;
   ST.restSetOwner = null;
@@ -9741,6 +9817,13 @@ function restExpire() {
 }
 
 function renderRestReady() {
+  const dialog=document.getElementById('rest-complete-dialog');
+  const dialogNext=document.getElementById('rest-complete-next');
+  if(dialogNext)dialogNext.textContent=restNextLabel();
+  if(dialog && !dialog.open && typeof dialog.showModal==='function'){
+    dialog.oncancel=e=>{e.preventDefault();cancelRestTimer();};
+    dialog.showModal();
+  }
   const island = document.getElementById('rest-island');
   const cd = document.getElementById('rest-countdown');
   const nx = document.getElementById('ri-next');
@@ -11450,6 +11533,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
       </div>
       ${editorialLive?'<div class="live-training-art">'+trainingGlyph(trainingGlyphKind(displayName))+'</div>':''}
       <div class="ex-card-actions" onclick="event.stopPropagation()">
+        <button type="button" class="active-history-btn" onclick="showActiveSetHistory(this,'${key}')" aria-haspopup="dialog">History</button>
         <button class="ex-note-btn${(ST.workoutNotes[key] || noteVal) ? ' has-note' : ''}" id="notebtn-${key}"
           onclick="toggleNotePanel(event,'${key}','${noteKey}')" title="Exercise notes" aria-label="Exercise notes">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
@@ -11907,7 +11991,7 @@ function updateProgressBadge() {
 function updateWorkoutSpotlight() {
   const expanded=ST.expandedCards.size>0;
   document.querySelectorAll('#screen-workout .ex-card').forEach(card=>{
-    card.classList.toggle('dimmed', expanded && !card.classList.contains('expanded') && !card.classList.contains('completed'));
+    card.classList.toggle('dimmed', ST.currentProgram!==SBS_ID && expanded && !card.classList.contains('expanded') && !card.classList.contains('completed'));
   });
 }
 function toggleCard(key) {

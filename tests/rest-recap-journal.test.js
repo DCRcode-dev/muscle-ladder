@@ -9,6 +9,9 @@ const {win:w,errors} = boot(process.argv[2] || path.join(__dirname,'../index.htm
 try {
   w.eval('LS.set("dcrgym_history",'+JSON.stringify([a,b])+')');
   const before=w.localStorage.getItem('dcrgym_history'),d=w.document;
+  const dialog=d.querySelector('#rest-complete-dialog');
+  dialog.showModal=()=>dialog.setAttribute('open','');
+  dialog.close=()=>dialog.removeAttribute('open');
   w.startRestTimer(5,'Bench Press','Next: Set 2','',false);
   const rem=w.eval('ST.restEndTime');
   w.__advanceClock(4000);w.addRestTime(30);
@@ -18,10 +21,18 @@ try {
   w.__advanceClock(32000);w.addRestTime(30); // expiry can land between timer ticks
   assert.equal(d.querySelector('#rest-countdown').textContent,'Ready');
   assert.equal(w.eval('ST.restEndTime'),rem+30000);
-  assert(w.eval('ST.restExpired && !ST.restTicker && ST.restGoTimeout'));
+  assert(w.eval('ST.restExpired && !ST.restTicker && ST.restHapticInterval'));
+  assert(dialog.open);
+  assert.equal(d.querySelector('#rest-complete-next').textContent,'Set 2');
   w.addRestTime(30);
   assert.equal(w.eval('ST.restEndTime'),rem+30000);
-  d.querySelector('.ri-dismiss').click();
+  dialog.querySelector('button').click();
+  assert(!dialog.open);
+  w.startRestTimer(29,'Bench Press','Next: Set 4 · 95 lb × 13 target','',false);
+  d.querySelector('.ri-subtract').click();
+  assert(dialog.open);
+  assert.match(d.querySelector('#rest-complete-next').textContent,/Set 4.*13 target/);
+  dialog.querySelector('button').click();
   assert(w.eval('!ST.restActive && !ST.restTicker && !ST.restGoTimeout'));
   assert.equal(w.localStorage.getItem('dcrgym_rest_end'),null);
   w.setProgressTab('log');

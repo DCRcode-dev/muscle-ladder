@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {boot}=require('./harness');
+const date=Date.parse('2026-11-11T15:00:00Z');
+const old={id:'synthetic-old',startTime:date,endTime:date+3600000,_unitLb:true,sessionName:'<b>Sample workout</b>',sets:{p14_s1_0:[{w:80,r:8,_name:'Bench Press'},null,{w:70,r:10,_name:'Bench Press'},{w:90,r:9,_name:'Incline Barbell Bench Press'},{w:99,r:22,_name:'Bench Press',_deleted:true},{w:97,r:21,_name:'Bench Press',_removed:true}],p14_s1_0_wu:[{w:100,r:99,_name:'Bench Press'}]}};
+const {win:w,errors}=boot(path.join(__dirname,'../index.html'),{dcrgym_history:[old],dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_repairs_frozen:true,dcrgym_schema_version:3});
+try {
+  const d=w.document, key='p14_s1_0';
+  w.eval('LS.set("dcrgym_history",'+JSON.stringify([old])+')');
+  w.eval('ST.currentProgram="p14";ST.currentSession="p14_s1";ST.screen="workout";ST.workoutStart=Date.now();ST.workoutSets={"p14_s1_0":[{w:85,r:6}]};ST.workoutDrafts={"p14_s1_0":[{w:75,r:8}]};ST.editingWorkoutId="other-entry";');
+  w.renderWorkout();
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+  w.startRestTimer(90,'Bench Press','Next: Set 2','',false);
+  const snap=()=>w.eval('JSON.stringify([ST.currentProgram,ST.currentSession,ST.workoutStart,ST.workoutSets,ST.workoutDrafts,ST.editingWorkoutId,ST.restEndTime,ST.restActive])');
+  const before=snap(), history=w.localStorage.getItem('dcrgym_history');
+  const button=d.querySelector('#excard-'+key+' .active-history-btn');
+  button.click();
+  const dialog=d.querySelector('#active-set-history');
+  assert(dialog.open);
+  assert.match(dialog.textContent,/80 lb × 8/);
+  assert.match(dialog.textContent,/Set 370 lb × 10/);
+  assert.match(dialog.textContent,/<b>Sample workout<\/b>/);
+  assert(!dialog.querySelector('b'));
+  assert.doesNotMatch(dialog.textContent,/100 lb × 99|90 lb × 9|99 lb × 22|97 lb × 21/);
+  assert.equal(snap(),before);
+  dialog.querySelector('button').click();
+  assert(!dialog.open);
+  assert.equal(d.activeElement,button);
+  assert.equal(snap(),before);
+  assert.equal(w.localStorage.getItem('dcrgym_history'),history);
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('PASS read-only in-workout history keeps draft, editor, rest and stored workout intact');
+} finally { w.close(); }
