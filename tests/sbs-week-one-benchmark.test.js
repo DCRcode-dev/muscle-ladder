@@ -75,12 +75,34 @@ try {
     assert.equal(advice.suggested,expected);
     assert.equal(advice.last.weight,71,'shown historical set must remain unrounded');
   }
+  // Once a substitute is benchmarked, a newer mixed-load session must
+  // use its last verified load, not a stale increase from Week 1.
+  {
+    const k='sbs_s3_2', alternate=w.sbsSlot(k).ex.substitutions[0];
+    const make=(id,endTime,loads,reps)=>({id,endTime,programId:'sbs',sessionId:'sbs_s3',_unitLb:true,sets:{[k]:raw(alternate,loads,reps)}});
+    const first=make('backup-w1',100,[80,80,80],[12,12,12]);
+    const mixed=make('backup-w2',200,[75,70,70],[12,12,12]);
+    const complete=make('backup-w3',300,[75,75,75],[12,12,12]);
+    const noWrongMachine=make('backup-other',400,[150,150,150],[12,12,12]);
+    const state={...baseline,tmDeltasByWorkout:Object.fromEntries([
+      [first,1,'Station A'],[mixed,2,'Station A'],[complete,3,'Station A'],[noWrongMachine,4,'Station B']
+    ].map(([x,assignedWeek,station])=>[x.id,{cycle:2,assignedWeek,equipment:{[k]:station}}]))};
+    const advise=(...hist)=>w.sbsBackupAdvice(k,alternate,null,'Station A',hist,state);
+    const step=w.sbsEquipment(alternate).increment;
+    assert.equal(advise(first).suggested,80+step);
+    assert.equal(advise(mixed).suggested,null,'no current-cycle Week 1 baseline');
+    const mixedAdvice=advise(first,mixed,noWrongMachine);
+    assert.equal(mixedAdvice.suggested,70,'no stale increase from a mixed-load workout');
+    assert.equal(mixedAdvice.comparable.at,mixed.endTime,'explanation uses the same workout as the recommendation');
+    assert.equal(advise(first,mixed,complete,noWrongMachine).suggested,75+step);
+    assert.equal(advise(first,mixed,{...complete,sets:{[k]:raw(alternate,[75,70,0],[12,12,12])}}).suggested,70);
+  }
   const accessory='sbs_s3_2', cable=w.sbsName(accessory), pull='sbs_s4_2';
   for(const [loads,expected,up] of [
-    [[120,120,120],125,true],[[120,115,120],120,false],[[0,42.5,47.5],47.5,false],[[120,120,0],120,false],
+    [[120,120,120],125,true],[[120,120,120,200],125,true],[[120,115,120],120,false],[[0,42.5,47.5],47.5,false],[[120,120,0],120,false],
     [[0,0,0],null,undefined], [[120,0,0],120,false]
   ]) {
-    const wk1={...current.sbs_s3,sets:{...current.sbs_s3.sets,[accessory]:raw(cable,loads,[12,12,12])}};
+    const wk1={...current.sbs_s3,sets:{...current.sbs_s3.sets,[accessory]:raw(cable,loads,loads.map(()=>12))}};
     const q=w.sbsPrescribe(accessory,2,w.sbsReplay([wk1],baseline),cable);
     assert.equal(q.load,expected,loads.join('/'));assert.equal(q.up,up,loads.join('/'));
   }
