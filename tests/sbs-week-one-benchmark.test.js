@@ -91,7 +91,9 @@ try {
     const step=w.sbsEquipment(alternate).increment;
     assert.equal(advise(first).suggested,80+step);
     assert.equal(advise(mixed).suggested,null,'no current-cycle Week 1 baseline');
-    assert.equal(advise(first,mixed,noWrongMachine).suggested,70,'no stale increase from a mixed-load workout');
+    const mixedAdvice=advise(first,mixed,noWrongMachine);
+    assert.equal(mixedAdvice.suggested,70,'no stale increase from a mixed-load workout');
+    assert.equal(mixedAdvice.comparable.at,mixed.endTime,'explanation uses the same workout as the recommendation');
     assert.equal(advise(first,mixed,complete,noWrongMachine).suggested,75+step);
     assert.equal(advise(first,mixed,{...complete,sets:{[k]:raw(alternate,[75,70,0],[12,12,12])}}).suggested,70);
   }

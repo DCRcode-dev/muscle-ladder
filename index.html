@@ -7114,11 +7114,12 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
   const last=evidence[0], anchors=evidence.some(x=>x.anchor&&x.week===1)?evidence.filter(x=>x.anchor):[], comparable=anchors[0];
   const profile=comparable&&!accessory?sbsBackupProfile(anchors):null;
   const increment=normalizeEx(name).includes('dumbbell')?5:(state.backupIncrements?.[normal]||sbsEquipment(name).increment);
-  let suggested=null;
+  let suggested=null, recommendationSource=comparable;
   if(accessory&&comparable){
     // Require a comparable Week 1 benchmark, but use the latest logged
     // working load. A mixed or incomplete most recent session earns no step.
     const newest=evidence.find(item=>item.index<3);
+    recommendationSource=newest;
     const cap=Number(sbsSlot(key).ex.reps.split('–').at(-1));
     const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(newest.weight,increment):newest.weight;
     suggested=baseline+(newest.anchor&&newest.matchedReps.every(r=>r>=cap)?increment:0);
@@ -7131,7 +7132,7 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
     const old=sbsWaveFor(key,comparable.week);
     if(old?.pct>wave.pct)suggested=sbsRound(comparable.weight*wave.pct/old.pct,increment);
   }
-  return {last,comparable,suggested,equipment,increment,method:profile?.method};
+  return {last,comparable:recommendationSource,suggested,equipment,increment,method:profile?.method};
 }
 function sbsSavedEquipment(key,name,state=sbsState(),hist=getHistory()){
   let last=null;
