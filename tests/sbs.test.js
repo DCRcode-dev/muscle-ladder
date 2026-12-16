@@ -108,7 +108,7 @@ try {
   const ws=w.sbsState();ws.tmDeltasByWorkout.bk={week:1,cycle:1,defaultNames:{[bkey]:'Bench Press'},equipment:{[bkey]:'Stack A'}};
   ws.tmDeltasByWorkout.later={week:1,cycle:1,defaultNames:{[bkey]:'Bench Press'},equipment:{[bkey]:'Stack A'},duplicate:true};
   const suggestion=w.sbsBackupAdvice(bkey,bk,day2,'Stack A',[machine,incomplete],ws);
-  assert.equal(suggestion.last.weight,125);
+  assert.equal(suggestion.last.weight,140,'the duplicate does not contribute recommendation context');
   assert.equal(suggestion.comparable.weight,140);
   assert.equal(suggestion.suggested,155);
   assert.equal(w.sbsBackupAdvice(bkey,bk,day2,'Stack B',[machine],ws).suggested,null);
@@ -136,9 +136,9 @@ try {
   assert.equal(w.sbsReplay(timeline,full).week,1);
   assert.equal(w.sbsReplay(timeline,full).n,0);
   const nonTmKey='sbs_s1_2', nonTmName=w.sbsName(nonTmKey,full);
-  const nonTm0=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,repsPerSet:[12,12,12]}}},nonTmName);
+  const nonTm0=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,samePositive:true,repsPerSet:[12,12,12]}}},nonTmName);
   assert.equal(nonTm0.load,65);assert(nonTm0.up);
-  const nonTm1=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,repsPerSet:[12,12,11]}}},nonTmName);
+  const nonTm1=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,samePositive:true,repsPerSet:[12,12,11]}}},nonTmName);
   assert.equal(nonTm1.load,60);assert(!nonTm1.up);
   console.log('PASS the full 21-week rotation, duplicate protection, new cycle and accessory progression');
 

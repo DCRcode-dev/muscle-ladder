@@ -9,7 +9,7 @@ try{
   for(const k of Object.keys(w.eval('SBS_FOCUS')))if(w.sbsSlot(k).kind!=='other')s.perLift[k]={tmLb:200,cycleStartTmLb:200,baseMultiplier:1,baseFloor:0,roundingIncrementLb:5,adjustmentMultiplier:1};
   const key='sbs_s2_0', main='Bench Press', machine='Machine Chest Press';
   const sets=(name,weight=140,reps=14)=>[10,10,10,reps].map((r)=>({w:weight,r,_name:name,rir:0}));
-  const workout=(id,at,name=main)=>({id,programId:'sbs',sessionId:'sbs_s2',startTime:at-1,endTime:at,sets:{[key]:sets(name)}});
+  const workout=(id,at,name=main)=>({id,programId:'sbs',sessionId:'sbs_s2',_unitLb:true,startTime:at-1,endTime:at,sets:{[key]:sets(name)}});
   const ordered=workout('day2',200);
   w.sbsPrepareLog(s,ordered,[],{},false,{});
   assert.equal(s.tmDeltasByWorkout.day2.duplicate,false,'the first legitimate Day 2 counts even after going out of order');
@@ -48,7 +48,7 @@ try{
   assert(w.sbsWorkoutsView().includes('Skipped'));
 
   const old=workout('stack',500,machine);
-  s.tmDeltasByWorkout.stack={cycle:1,assignedWeek:1,defaultNames:{[key]:main},equipment:{[key]:'Stack A'},duplicate:true};
+  s.tmDeltasByWorkout.stack={cycle:1,assignedWeek:1,defaultNames:{[key]:main},equipment:{[key]:'Stack A'}};
   const wave=w.sbsWaveFor(key,1);
   assert(w.sbsBackupAdvice(key,machine,wave,'Stack A',[old],s).suggested>0);
   const broken=JSON.parse(JSON.stringify(old));broken.sets[key][0]._deleted=true;

@@ -6547,7 +6547,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.16 · ota-49 · sbs-rest-and-progression';
+const APP_BUILD = '2026.12.16 · ota-50 · sbs-week-one-benchmark';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -6895,9 +6895,8 @@ function sbsAutoInitialize(state=sbsState(),hist=getHistory(),persist=false){
   state.perLift={...original};
   const at=Date.now();
   for(const key of pending){
-    const name=sbsName(key,state), equip=sbsEquipment(name), evidence=sbsSeed(name,hist,true);
-    const tm=evidence?Math.max(equip.floor,evidence.e1rm*.9):null;
-    state.perLift[key]={tmLb:tm,cycleStartTmLb:tm,autoCalibrate:!tm,autoSource:evidence?{wLb:evidence.wLb,reps:evidence.reps,at:evidence.at,method:'epley-lb-v2'}:null,
+    const name=sbsName(key,state), equip=sbsEquipment(name);
+    state.perLift[key]={tmLb:null,cycleStartTmLb:null,autoCalibrate:true,autoSource:null,
       baseMultiplier:1,baseFloor:equip.floor,adjustmentMultiplier:1,roundingIncrementLb:equip.increment,tmPercentUsed:.9,manual:[],updatedAt:at};
   }
   if(persist)sbsSave(state);
@@ -6908,32 +6907,9 @@ function sbsHasTmSet(w) {
   if(w.partial)return false;
   return [0,1].some(i=>(w.sets?.[w.sessionId+'_'+i]||[]).some(x=>x && x.r>0 && !x._deleted && !x._removed));
 }
-// Suggest, never silently apply, a correction for the initial incline signature.
-function sbsInclineCorrectionCandidate(key,lift,state,records,week){
-  const entries=state.tmDeltasByWorkout||{};
-  if(key!=='sbs_s1_1'||week!==2||(state.cycleNumber||1)!==1||!lift?.autoSource||
-     lift.autoSource.method==='epley-lb-v2'||lift.autoCalibrate||
-     !Array.isArray(lift.manual)||lift.manual.length||state.swaps?.[key])return null;
-  const prior=lift.cycleStartTmLb??lift.tmLb;
-  if(!Number.isFinite(prior)||prior<=45)return null;
-  const source=records.find(w=>{
-    const j=entries[w.id];
-    return w.sessionId==='sbs_s1'&&!w.partial&&!w._sbsSkipped&&!j?.duplicate&&!j?.historyOnly&&
-      (j?.assignedWeek??j?.week)===1&&!j?.notFailure?.[key]&&
-      sbsLoggedFinalSet(w.sets?.[key])&&!(w.sets[key][3].rir>0)&&
-      sbsSameExercise(w.sets[key][3]._name||resolveWorkoutSetExName(w,key,w.sets[key]),sbsName(key,state));
-  });
-  if(!source)return null;
-  const verifiedRecord = {...source,sets:{[key]:source.sets[key]}};
-  const best=sbsSeed(sbsName(key,state),[verifiedRecord]);
-  if(!best||Math.abs(prior-best.e1rm/2.2046226218)/(best.e1rm/2.2046226218)>.02)return null;
-  const initial=best.e1rm*.9, finalSet=source.sets[key][3], first=sbsWaveFor(key,1), next=sbsWaveFor(key,2);
-  const floor=lift.baseFloor??sbsEquipment(sbsName(key,state)).floor;
-  const result=sbsAdjust(initial,Number(finalSet.r),first.target,false,lift.baseMultiplier??lift.adjustmentMultiplier??1,floor);
-  if(!result)return null;
-  const tm=result.tmAfter, increment=lift.roundingIncrementLb??sbsEquipment(sbsName(key,state)).increment;
-  return {tm,load:sbsWorkingWeight(tm,next.pct,increment,floor),normal:next.normal,target:next.target,
-    initial,wLb:best.wLb,reps:best.reps,at:best.at};
+// Stored history-derived maxima are legacy recommendations, never manual anchors.
+function sbsNeedsWeekOne(lift) {
+  return !lift?.carryForwardConfirmed && (lift?.autoCalibrate===true || !!lift?.autoSource || !!lift?.cycleBaselineRequired);
 }
 function sbsSlotBackupAllowed(key,actualName,defaultName,workout,journal){
   if(!actualName||sbsSameExercise(actualName,defaultName))return true;
@@ -6956,9 +6932,9 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
     const j=entries[w.id];
     return j?.assignedWeek&&!j.duplicate&&!j.historyOnly&&(j.skipped||sbsHasTmSet(w))?[j.assignedWeek+':'+w.sessionId]:[];
   }));
-  const lifts={}, used=new Set(), computed={}, nonTm={}, historyForWeek={};
+  const lifts={}, used=new Set(), computed={}, nonTm={}, historyForWeek={}, accessoryBaseline={};
   for(const [k,l] of Object.entries(state.perLift||{}))
-    lifts[k]={...l,tmLb:l.autoCalibrate?null:l.cycleStartTmLb??l.tmLb,
+    lifts[k]={...l,tmLb:sbsNeedsWeekOne(l)?null:l.cycleStartTmLb??l.tmLb,
       lastChangePct:null,lastChangeReason:null,derivedAutoSource:null};
   const anchorApplied={}, activeMult={}, activeFloor={};
   function applyAnchors(at){
@@ -6981,7 +6957,7 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
     if(tally){
       used.add(week+':'+w.sessionId); n+=1;
       (historyForWeek[week]||=[]).push(w);
-      if(!old.skipped)for(let i=0;i<5;i++){
+      if(!old.skipped&&!w.isBackdated&&!w._sbsBackdated&&!old.backdated)for(let i=0;i<5;i++){
         const key=w.sessionId+'_'+i, sets=w.sets?.[key]||[];
         if(i<2){
           const lift=lifts[key], wave=sbsWaveFor(key,week), last=sets[3];
@@ -6989,29 +6965,39 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           const defaultWhenTrained=old.defaultNames?.[key]||sbsName(key,state);
           if(!sbsSlotBackupAllowed(key,actualName,defaultWhenTrained,w,old))continue;
           const qualified=sbsQualifiedFinalSet(sets,old,key);
-          const logged=qualified&&!old.notFailure?.[key]&&!(qualified.rir>0)?Number(qualified.r):null;
+          const logged=qualified&&!qualified._suspect&&!old.notFailure?.[key]&&!(qualified.rir>0)&&
+            (week!==1||!sbsNeedsWeekOne(lift)||!!anchorApplied[key]||sbsRecordedWeightLb(w,qualified)!=null)?Number(qualified.r):null;
           if(!lift||!wave)continue;
-          if(!lift.tmLb){
-            if(!wave.isDeload&&lift.autoCalibrate){
-              const evidence=sbsSeed(defaultWhenTrained,[{...w,sets:{[key]:sets.slice(0,1)}}]);
-              if(evidence){
-                lift.tmLb=Math.max(activeFloor[key]??lift.baseFloor??0,evidence.e1rm*.9);
-                lift.derivedAutoSource={...evidence,method:'epley-lb-v2'};
-                lift.lastChangeReason='Learned from logged workout';
-              }
+          if(!lift.tmLb&&week===1&&sbsNeedsWeekOne(lift)&&!anchorApplied[key]){
+            // Seed from the strongest matching normal working set; reserve Set 4
+            // for its existing adjustment, rather than counting it twice.
+            const evidence=sbsSeed(defaultWhenTrained,[{...w,sets:{[key]:sets.slice(0,3)}}]);
+            if(evidence){
+              lift.tmLb=Math.max(activeFloor[key]??lift.baseFloor??0,evidence.e1rm*(lift.tmPercentUsed>=.85&&lift.tmPercentUsed<=.9?lift.tmPercentUsed:.9));
+              lift.derivedAutoSource={...evidence,method:'cycle-week-one'};
+              lift.lastChangeReason='Week 1 benchmark';
             }
-          }
-          if (key==='sbs_s1_1' && week===1) {
-            const corrected=sbsInclineCorrectionCandidate(key,lift,{...state,tmDeltasByWorkout:{...entries,[w.id]:{...old,week}}},[w],2);
-            if(corrected) lift.tmLb=corrected.initial;
           }
           // A permanent exercise swap is a manual anchor, never attribute its new max to earlier sessions.
           const adj=sbsAdjust(lift.tmLb,logged,wave.target,wave.isDeload,activeMult[key]??lift.baseMultiplier??lift.adjustmentMultiplier??1,activeFloor[key]??lift.baseFloor??sbsEquipment(sbsName(key,state)).floor);
           if(adj){lift.tmLb=adj.tmAfter;lift.lastChangePct=adj.pct;lift.lastChangeReason=adj.diff+' reps vs target';perSlot[key]=adj;}
         }else{
-          const valid=sets.filter(s=>s&&s.r>0&&!s._deleted&&!s._removed);
-          if(valid.length) nonTm[key]={name:resolveWorkoutSetExName(w,key,valid)||sbsName(key,state),
-            weightLb:w._unitLb===false?valid.at(-1).w*2.2046226218:valid.at(-1).w,repsPerSet:valid.map(s=>s.r),updatedAt:at};
+          const name=sbsName(key,state);
+          const logged=sets.map(s=>s&&Number.isInteger(Number(s.r))&&s.r>0&&!s._deleted&&!s._removed&&!s._suspect&&
+            sbsSameExercise(s._name||resolveWorkoutSetExName(w,key,sets),name)&&sbsRecordedWeightLb(w,s)!=null?
+            {weightLb:sbsRecordedWeightLb(w,s),reps:Number(s.r)}:null);
+          const positive=logged.filter(s=>s?.weightLb>0);
+          const bodyweight=trainingGlyphKind(name)==='body'&&logged.some(s=>s?.weightLb===0);
+          if((positive.length||bodyweight)&&week===1)accessoryBaseline[key]=true;
+          if(accessoryBaseline[key]&&(positive.length||bodyweight&&!nonTm[key]?.weightLb)){
+            const working=[logged[0],logged[1],logged[2]];
+            const samePositive=working.every(s=>s?.weightLb>0&&Math.abs(s.weightLb-working[0].weightLb)<1e-6);
+            nonTm[key]={name,weightLb:positive.at(-1)?.weightLb??0,repsPerSet:working.map(s=>s?.reps??null),
+              samePositive,updatedAt:at};
+          }else if(accessoryBaseline[key]&&logged.some(Boolean)&&nonTm[key]){
+            // A later unusable weighted session can't earn an increment from an older set triple.
+            nonTm[key]={...nonTm[key],samePositive:false};
+          }
         }
       }
     }
@@ -7042,7 +7028,8 @@ function sbsRotation(prog,hist){
     justCompletedFullCycle:p.finished,lastWorkout:trained.at(-1),sbs:p};
 }
 function sbsRecordedWeightLb(workout,set){
-  const weight=Number(set?.w);
+  if(set?.w==null||set.w==='')return null;
+  const weight=Number(set.w);
   if(!Number.isFinite(weight)||weight<0)return null;
   if(workout?._unitLb===true)return weight;
   if(workout?._unitLb===false)return weight*2.2046226218;
@@ -7111,25 +7098,27 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
   for(const w of hist) {
     if(w?.programId!==SBS_ID||w.sessionId!==key.slice(0,-2)||w._dupOf||w._deleted||String(w.id)===String(ST.editingWorkoutId))continue;
     const j=state.tmDeltasByWorkout?.[w.id],sets=w.sets?.[key]||[];
-    if(!j||normalizeEx(j.equipment?.[key]||name)!==normal)continue;
+    if(!j||((j.cycle??1)!==(state.cycleNumber??1))||j.skipped||j.duplicate||j.historyOnly||j.backdated||w.partial||w.isBackdated||
+       normalizeEx(j.equipment?.[key]||name)!==normal)continue;
     for(let i=0;i<sets.length;i++){
       const a=sets[i];
-      if(!a||a._deleted||a._removed||!(a.w>0)||!(a.r>0)||!a._name||!sbsSameExercise(a._name,name))continue;
+      if(!a||a._deleted||a._removed||a._suspect||!(sbsRecordedWeightLb(w,a)>0)||!(a.r>0)||!a._name||!sbsSameExercise(a._name,name))continue;
       const week=j.assignedWeek||j.week;
-      const comparable=k=>sets[k]?.r>0&&!sets[k]._deleted&&!sets[k]._removed&&sbsSameExercise(sets[k]._name,name)&&sets[k].w===a.w;
+      const comparable=k=>sets[k]?.r>0&&!sets[k]._deleted&&!sets[k]._removed&&!sets[k]._suspect&&sbsSameExercise(sets[k]._name,name)&&sets[k].w===a.w;
       const anchor=accessory?i===2&&[0,1].every(comparable):
         i===3&&!(a.rir>0)&&!j.notFailure?.[key]&&week&&!sbsWaveFor(key,week)?.isDeload&&a.r<=18&&a.r>=5&&[0,1,2].every(comparable);
-      evidence.push({weight:Number(a.w)*(w._unitLb===false?2.2046226218:1),reps:Number(a.r),matchedReps:anchor&&accessory?[sets[0].r,sets[1].r,a.r]:null,at:Number(w.endTime||w.startTime||a.ts||0),anchor,week,index:i});
+      evidence.push({weight:sbsRecordedWeightLb(w,a),reps:Number(a.r),matchedReps:anchor&&accessory?[sets[0].r,sets[1].r,a.r]:null,at:Number(w.endTime||w.startTime||a.ts||0),anchor,week,index:i});
     }
   }
   evidence.sort((a,b)=>b.at-a.at||b.index-a.index);
-  const last=evidence[0], anchors=evidence.filter(x=>x.anchor), comparable=anchors[0];
+  const last=evidence[0], anchors=evidence.some(x=>x.anchor&&x.week===1)?evidence.filter(x=>x.anchor):[], comparable=anchors[0];
   const profile=comparable&&!accessory?sbsBackupProfile(anchors):null;
-  const increment=state.backupIncrements?.[normal]||sbsEquipment(name).increment;
+  const increment=normalizeEx(name).includes('dumbbell')?5:(state.backupIncrements?.[normal]||sbsEquipment(name).increment);
   let suggested=null;
   if(accessory&&comparable){
     const cap=Number(sbsSlot(key).ex.reps.split('–').at(-1));
-    suggested=comparable.weight+(comparable.matchedReps.every(r=>r>=cap)?increment:0);
+    const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(comparable.weight,increment):comparable.weight;
+    suggested=baseline+(comparable.matchedReps.every(r=>r>=cap)?increment:0);
   }
   if(comparable && wave?.target!=null && Math.abs(comparable.reps-wave.target)<=6)
     suggested=profile.method==='last set'?sbsRepMatchedLoad(comparable.weight,comparable.reps,wave.target,increment):
@@ -7144,8 +7133,9 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
 function sbsSavedEquipment(key,name,state=sbsState(),hist=getHistory()){
   let last=null;
   for(const w of hist){
-    const label=state.tmDeltasByWorkout?.[w.id]?.equipment?.[key], at=Number(w.endTime||w.startTime||0);
-    if(w.programId===SBS_ID && !w._dupOf&&!w._deleted&&label && w.sets?.[key]?.some(set=>set?.r>0&&!set._deleted&&!set._removed&&sbsSameExercise(set._name,name))&&(!last||at>=last.at))last={at,label};
+    const j=state.tmDeltasByWorkout?.[w.id], label=j?.equipment?.[key], at=Number(w.endTime||w.startTime||0);
+    if(w.programId===SBS_ID && w.sessionId===key.slice(0,-2)&&!w._dupOf&&!w._deleted&&!w.partial&&!w.isBackdated&&
+      (j?.cycle??1)===(state.cycleNumber??1)&&!j?.duplicate&&!j?.historyOnly&&!j?.skipped&&!j?.backdated&&label && w.sets?.[key]?.some(set=>set?.r>0&&!set._deleted&&!set._removed&&sbsSameExercise(set._name,name))&&(!last||at>=last.at))last={at,label};
   }
   return last?.label||name;
 }
@@ -7193,15 +7183,11 @@ function sbsPrescribe(key,week,p,name) {
     return {load:advice.suggested,backup:advice};
   }
   const perf=p.nonTm[key], high=Number(slot.ex.reps.split('–').at(-1));
-  if(!perf||!sbsSameExercise(perf.name,name)){
-    if((key==='sbs_s3_2'||key==='sbs_s5_2')&&sbsSameExercise(name,slot.ex.name)){
-      const evidence=sbsSeed(name,getHistory(),true);
-      if(evidence)return {load:evidence.wLb};
-    }
-    return {};
-  }
-  const up=perf.weightLb>0&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
-  return {load:perf.weightLb+(up?sbsEquipment(name).increment:0),up};
+  if(!perf||!sbsSameExercise(perf.name,name))return {load:null,unseeded:true};
+  const up=perf.weightLb>0&&perf.samePositive===true&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
+  const increment=sbsEquipment(name).increment;
+  const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(perf.weightLb,increment):perf.weightLb;
+  return {load:baseline+(up?increment:0),up};
 }
 function sbsPhase(week){
   const block=Math.ceil(week/7);
@@ -7267,10 +7253,10 @@ function sbsSkip(){
 }
 function sbsRestart(reset){
   if(LS.get('dcrgym_current_workout'))return showToastMsg('Finish or close the current workout first.');
-  confirmSheet({title:reset?'Reset SBS setup?':'Start a fresh SBS cycle?',body:reset?'SBS will recalculate from your training history. Existing workout history stays intact.':'All 10 current training maxes carry forward. Existing workout history stays intact.',confirmLabel:reset?'Reset SBS setup':'Start new cycle',destructive:reset,onConfirm:()=>{
+  confirmSheet({title:reset?'Reset SBS setup?':'Start a fresh SBS cycle?',body:reset?'SBS will learn from Week 1 of the new cycle. Existing workout history stays intact.':'All 10 current training maxes carry forward. Existing workout history stays intact.',confirmLabel:reset?'Reset SBS setup':'Start new cycle',destructive:reset,onConfirm:()=>{
     const s=sbsState(),p=sbsReplay(undefined,s), at=Date.now();
     s.cycleNumber+=1;s.currentWeek=1;
-    s.perLift=reset?{}:Object.fromEntries(Object.entries(p.lifts).map(([k,l])=>[k,{...l,cycleStartTmLb:l.tmLb,autoCalibrate:!l.tmLb,baseMultiplier:l.adjustmentMultiplier,baseFloor:sbsEquipment(sbsName(k,s)).floor,manual:[],updatedAt:at}]));
+    s.perLift=reset?{}:Object.fromEntries(Object.entries(p.lifts).map(([k,l])=>[k,{...l,cycleStartTmLb:l.tmLb,carryForwardConfirmed:!!l.tmLb,autoCalibrate:!l.tmLb,baseMultiplier:l.adjustmentMultiplier,baseFloor:sbsEquipment(sbsName(k,s)).floor,manual:[],updatedAt:at}]));
     s.nonTmLastPerformance={};sbsSave(s);
     bgSyncToSheets(null,true).catch(()=>{});
     Maps('home');if(reset)Maps('workouts-browser');
@@ -7296,8 +7282,8 @@ function sbsOpenSetup(){
   const keys=Object.keys(SBS_FOCUS);
   const groupList=getProgramById(SBS_ID).sessions;
   function formRow(k){
-    const {ex,kind}=sbsSlot(k), n=sbsName(k,s), l=p.lifts[k], seed=l?.manual?.length?null:(l?.derivedAutoSource||l?.autoSource||null);
-    const correction=sbsInclineCorrectionCandidate(k,l,s,p.historyForWeek[1]||[],p.week);
+    const {ex,kind}=sbsSlot(k), n=sbsName(k,s), l=p.lifts[k], seed=l?.manual?.length?null:(l?.derivedAutoSource||(!sbsNeedsWeekOne(l)?l?.autoSource:null)||null);
+
     const ranked=[...new Set([ex.name,...ex.substitutions,...keys.filter(k2=>SBS_FOCUS[k2]===SBS_FOCUS[k]).map(k2=>sbsSlot(k2).ex.name),n])].filter(x=>x&&(x===n||sbsOptionAllowed(x,k)));
     const exercise=`<label>Exercise<select data-field="name" onchange="sbsChangeExercise(this)">${ranked.map(x=>`<option${x===n?' selected':''}>${escHtml(x)}</option>`).join('')}</select></label>`;
     const wrapper=`<div class="sbs-setup-row" data-sbs-key="${k}" data-old-name="${escAttr(n)}">`;
@@ -7306,7 +7292,6 @@ function sbsOpenSetup(){
       <div><strong data-field="display-name">${escHtml(n)}</strong><small data-field="source">${seed?`From ${formatWeight(seed.wLb)} lb × ${seed.reps}${seed.at?' on '+new Date(seed.at).toLocaleDateString():''}`:l?.tmLb?'Saved training max':'Enter a training max or calculate one below.'}</small></div>
       <label class="sbs-max-field"><span>TM (lb)</span><input aria-label="${escAttr(n)} training max in pounds" inputmode="decimal" data-field="tm" type="number" step="any" min="0.01" oninput="this.dataset.manual='1'" value="${l?.tmLb??''}"></label>
       </div>
-      ${correction?`<div class="sbs-feedback">Check the training max: ${formatWeight(correction.wLb)} lb × ${correction.reps}${correction.at?' on '+new Date(correction.at).toLocaleDateString():''} suggests ${correction.tm.toFixed(2)} lb after the Week 1 adjustment. Week 2: ${formatWeight(correction.load)} lb × ${correction.normal}, final target ${correction.target}. <button type="button" class="btn btn-sheet-ghost" data-candidate-tm="${correction.tm}" onclick="sbsFillCorrection(this)">Use this training max</button></div>`:''}
       <details class="sbs-lift-options"><summary>Lift options</summary>${exercise}<div class="sbs-fields">
       <label>% of estimated max<input inputmode="decimal" data-field="percent" type="number" min="85" max="90" step=".1" value="${(l?.tmPercentUsed??.9)*100}" oninput="sbsEstimate(this,false)"></label>
       <label>Round to (lb)<input inputmode="decimal" data-field="increment" type="number" step=".5" min=".5" required value="${l?.roundingIncrementLb??sbsEquipment(n).increment}"></label>
@@ -7426,7 +7411,7 @@ function sbsRefreshFeedback(key) {
   }
   if(sbsRtfMap()[key]||last.rir>0){box.textContent='Not to failure. No training max change.';return;}
   const week=sbsLiveWeek(),w=sbsWaveFor(key,week),s=sbsState(),l=sbsReplay(undefined,s).lifts[key], planned=s.tmDeltasByWorkout?.[ST.editingWorkoutId]?.perSlot?.[key]?.tmBefore;
-  if(l&&!l.tmLb){box.textContent='SBS will use your logged working weight for next time.';return;}
+  if(l&&!l.tmLb){box.textContent=week===1?'SBS will use eligible Week 1 working sets for next time.':'No verified Week 1 benchmark. Set a training max in SBS settings to get a prescribed weight.';return;}
   const a=w&&l&&sbsAdjust(planned??l.tmLb,Number(last.r),w.target,w.isDeload,l.adjustmentMultiplier,sbsEquipment(sbsName(key,s)).floor);
   box.textContent=a?sbsResultText(a):'';
 }
@@ -11440,10 +11425,10 @@ function exerciseCardHTML(ex, key, i, isAddition) {
     }
 
     if (!logged && sbsQ) {
-      if (!(draft && draft.w !== '') && sbsQ.load!=null) preW=sbsDisplayUnit(sbsQ.load);
-      else if((sbsQ.backup||sbsQ.unseeded) && !(draft && draft.w!==''))preW='';
+      if (!(draft && draft.w !== '')) preW=sbsQ.load!=null?sbsDisplayUnit(sbsQ.load):'';
       if (!(draft && draft.r !== '') && sbsTarget!==undefined) preR=si===3&&sbsTarget!==null?'':sbsQ.normal;
     }
+    if (!logged && !sbsQ && ST.currentProgram===SBS_ID && !(draft && draft.w!=='')) preW='';
     const isLastSet = si === totalSets - 1;
     const tech = isLastSet && ex.lastSetTechnique ? `<span class="technique-badge">${ex.lastSetTechnique}</span>` : '';
     const isLogged = !!logged;
@@ -11482,7 +11467,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
     </div>
     ${sbsTarget!=null&&si===3?`<div class="sbs-inline sbs-last-set"><div><strong>Set 4 target · ${sbsTarget} reps</strong><small>Stop when good form breaks.</small></div><div id="sbs-feedback-${key}" aria-live="polite"></div></div>`:''}
     ${sbsQ?.up&&si===0?`<div class="sbs-inline">↑ Up from last time</div>`:''}
-    ${sbsQ?.backup&&si===0?sbsBackupLine(key,displayName,sbsQ.backup):sbsQ?.unseeded&&si===0?'<div class="sbs-inline">No matching sets yet. Log the weight you use and SBS will learn it.</div>':''}
+    ${sbsQ?.backup&&si===0?sbsBackupLine(key,displayName,sbsQ.backup):sbsQ?.unseeded&&si===0?`<div class="sbs-inline">No matching sets yet. ${sbsLiveWeek()===1?'Log your Week 1 working sets to establish a benchmark.':'No verified Week 1 benchmark. Enter a weight for today'+(sbsQ.target!==undefined?' or set a manual training max in SBS settings.':'.')}</div>`:''}
     ${prHtml}
     ${sbsQ?'':trendHtml}
     ${tech ? `<div style="padding-left:30px;margin-bottom:6px">${tech}</div>` : ''}`;
@@ -11492,7 +11477,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
   const wuDismissed = ST.dismissedWarmups.has(normalizeEx(name));
   const wuLogged = ST.workoutSets[wuKey] && ST.workoutSets[wuKey][0];
   const wuDraft = !wuLogged && ST.workoutDrafts && ST.workoutDrafts[key + '-wu'];
-  const wuBase = sbsQ?.target!==undefined ? (sbsQ.load>0?sbsQ.load:null) : lastPerf && lastPerf[0] && lastPerf[0].w != null ? Number(lastPerf[0].w) : (estimate ? estimate.w : null);
+  const wuBase = ST.currentProgram===SBS_ID ? (sbsQ?.load>0?sbsQ.load:null) : lastPerf && lastPerf[0] && lastPerf[0].w != null ? Number(lastPerf[0].w) : (estimate ? estimate.w : null);
   const wuPreW = wuLogged ? formatWeight(dispW(wuLogged.w)) : (wuDraft && wuDraft.w !== '' ? wuDraft.w : (wuBase != null ? Math.round(dispW(wuBase) * 0.5) : ''));
   const wuPreR = wuLogged ? wuLogged.r : (wuDraft && wuDraft.r !== '' ? wuDraft.r : '');
   const warmupRowHtml = (!wuDismissed && (!sbsQ || (sbsSlot(key).index===0))) ? `
@@ -11515,7 +11500,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
     ? (subIsDefault ? `<div class="ex-sub-note">${UI_ICON.swap}<span>Your default · program has ${escHtml(name)}</span></div>` : `<div class="ex-sub-note">${UI_ICON.swap}<span>Swapped from ${escHtml(name)} today</span></div>`)
     : (autoSubbed ? `<div class="ex-sub-note">${UI_ICON.swap}<span>Auto-swapped from ${escHtml(name)} (blacklisted)</span></div>`
       : (isAddition ? `<div class="ex-sub-note">${UI_ICON.plus}<span>Added exercise</span></div>` : ''));
-  const verdictBlock = sbsQ?'':liveV ? verdictHTML(liveV, unit, displayName, true) : verdictHTML(verdict, unit, displayName, false);
+  const verdictBlock = ST.currentProgram===SBS_ID?'':liveV ? verdictHTML(liveV, unit, displayName, true) : verdictHTML(verdict, unit, displayName, false);
   const gate = !sbsQ && totalSets > 0 && !ST.editingWorkoutId ? `<div class="rir-gate">After a set, tap 1 or 2 for reps in reserve. Nothing lit = failure. The last set decides next time's weight.</div>` : '';
 
   return `
@@ -11529,7 +11514,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
         <div class="ex-name">${escHtml(displayName)}</div>
         ${subNote}
         <div class="ex-meta">${sbsTarget!=null?`Sets 1–3: ${sbsQ.normal} reps · Set 4: ${sbsTarget} target`:`${totalSets} sets × ${reps} reps`} · ${formatDuration(restSec)} rest</div>
-        ${sbsQ?'':zoneChipsHTML(key, mem, todayZone, unit)}
+        ${ST.currentProgram===SBS_ID?'':zoneChipsHTML(key, mem, todayZone, unit)}
       </div>
       ${editorialLive?'<div class="live-training-art">'+trainingGlyph(trainingGlyphKind(displayName))+'</div>':''}
       <div class="ex-card-actions" onclick="event.stopPropagation()">
