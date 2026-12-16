@@ -7,7 +7,7 @@ try {
   const evidence=[prior('old',50,[[280,8,name]]),prior('new',150,[[185,8,name],[190,6,name],[410,8,'Hack Squat']])];
   const source=w.sbsSeed(name,evidence,true);assert.equal(source.wLb,185);
   const base=w.sbsAutoInitialize(w.sbsState(),evidence,false);
-  assert(Math.abs(base.perLift[k].tmLb-210.9)<1e-9);
+  assert.equal(base.perLift[k].tmLb,null,'older programs are not a starting benchmark');
   assert.equal(base.perLift.sbs_s1_1.tmLb,null);
   base.perLift[k].tmLb=199;assert.equal(w.sbsAutoInitialize(base,evidence,false).perLift[k].tmLb,199,'existing max preserved');
   w.saveHistory(evidence);
@@ -16,9 +16,9 @@ try {
   assert(d.querySelector('.sbs-start-card').textContent.includes('Start workout'));
   assert(!d.querySelector('.sbs-start-card').textContent.includes('Set up training maxes'));
   w.startWorkoutFromHome('sbs','sbs_s1');
-  assert(Math.abs(w.sbsState().perLift[k].tmLb-210.9)<1e-9);
+  assert.equal(w.sbsState().perLift[k].tmLb,null);
   const open='sbs_s1_1';
-  assert(Number(d.getElementById('wi-'+k+'-0').value)>0);
+  assert.equal(d.getElementById('wi-'+k+'-0').value,'');
   assert.equal(d.getElementById('wi-'+open+'-0').value,'');
   assert(d.querySelector('#excard-'+open).textContent.includes('No matching sets yet.'));
   assert.equal(d.getElementById('ri-'+open+'-3').value,'');
@@ -36,5 +36,5 @@ try {
   w.restoreDeletedWorkout(log.id);
   assert(w.sbsReplay().lifts[open].tmLb>100);
   assert.equal(errors.length,0,errors.join('\n'));
-  console.log('PASS auto-start, newest matching log, preserved manual max, no guessed load, and learn/delete/restore.');
+  console.log('PASS auto-start, no older-program suggestion, preserved manual max, no guessed load, and learn/delete/restore.');
 } finally {w.close();}

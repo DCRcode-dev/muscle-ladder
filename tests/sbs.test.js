@@ -108,7 +108,7 @@ try {
   const ws=w.sbsState();ws.tmDeltasByWorkout.bk={week:1,cycle:1,defaultNames:{[bkey]:'Bench Press'},equipment:{[bkey]:'Stack A'}};
   ws.tmDeltasByWorkout.later={week:1,cycle:1,defaultNames:{[bkey]:'Bench Press'},equipment:{[bkey]:'Stack A'},duplicate:true};
   const suggestion=w.sbsBackupAdvice(bkey,bk,day2,'Stack A',[machine,incomplete],ws);
-  assert.equal(suggestion.last.weight,125);
+  assert.equal(suggestion.last.weight,140,'the duplicate does not contribute recommendation context');
   assert.equal(suggestion.comparable.weight,140);
   assert.equal(suggestion.suggested,155);
   assert.equal(w.sbsBackupAdvice(bkey,bk,day2,'Stack B',[machine],ws).suggested,null);
