@@ -2925,9 +2925,6 @@ button.hist-month-card:active { transform:scale(0.99); }
 @media(max-width:390px){#rest-island.pv-rest #rest-hud-ring{display:none}}
 #rest-island.pv-rest .ri-skip{color:#f6f4e9;background:#42594a}
 #rest-island.pv-rest.go {animation:none;background:#29523c}
-#rest-complete-dialog{max-width:min(88vw,420px);width:100%;padding:24px;border:0;border-radius:22px;background:#f7f5ea;color:#22352a;text-align:center;box-shadow:0 18px 55px #0006}
-#rest-complete-dialog::backdrop{background:#17291e88}
-#rest-complete-dialog button{width:100%;min-height:46px;border:0;border-radius:14px;background:#42594a;color:white;font:inherit;font-weight:700}
 #rest-island.pv-rest .ri-dismiss {display:none;color:#f6f4e9;background:#42594a;padding-inline:9px}
 #rest-island.pv-rest.go :is(.ri-add,.ri-subtract,.ri-skip) {display:none}
 #rest-island.pv-rest.go .ri-dismiss {display:inline-block}
@@ -3048,7 +3045,6 @@ body.rest-active #workout-pill.visible{bottom:calc(var(--nav-h) + 88px + env(saf
   </button>
 </nav>
 <!-- ── Rest Island — global floating capsule, follows you to every screen ── -->
-<dialog id="rest-complete-dialog" aria-labelledby="rest-complete-title"><h2 id="rest-complete-title">Rest complete</h2><p id="rest-complete-next"></p><button type="button" onclick="cancelRestTimer()">Dismiss</button></dialog>
 <div id="rest-island" class="pv-rest" role="region" aria-label="Rest timer">
   <div id="rest-hud-ring">
     <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
@@ -6547,7 +6543,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.16 · ota-52 · workout-continuity';
+const APP_BUILD = '2026.12.16 · ota-53 · workout-guidance';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -7188,6 +7184,40 @@ function sbsIdentifyEquipment(key,label){
   saveNow();rerenderCard(key);
 }
 
+// Keep the programmed Hack Squat load from dropping below a repeated working
+// load demonstrated last week on the same equipment. This is a recommendation
+// floor only: it never changes the wave, TM replay, or log.
+function sbsHackWorkingHold(key,week,p,name,wave,lift,{planned=false}={}){
+  if(key!=='sbs_s4_1'||normalizeEx(name)!=='hack squat'||!Number.isInteger(week)||week<2||
+     wave.isDeload||(!planned&&(ST.editingWorkoutId||ST.isBackdated)))return null;
+  const priorWave=sbsWaveFor(key,week-1);
+  if(!priorWave||priorWave.isDeload||wave.normal>priorWave.normal||wave.target>priorWave.target)return null;
+  const record=(p.historyForWeek?.[week-1]||[]).find(w=>w.sessionId==='sbs_s4');
+  if(!record||record._sbsSkipped||record.partial||record._deleted||record._dupOf||
+     record.isBackdated||record._sbsBackdated)return null;
+  const journal=p.computed?.[record.id], end=Number(record.endTime||record.startTime);
+  if(!journal||journal.week!==week-1||journal.backdated||journal.historyOnly||journal.duplicate||
+     !Number.isFinite(end)||end<=0||(lift.manual||[]).some(anchor=>Number(anchor.at)>end))return null;
+  // An explicitly different station is not interchangeable. Unlabeled logs can
+  // only support the standard programmed setup, not a newly labeled station.
+  const previousEquipment=normalizeEx(journal.equipment?.[key]||name);
+  const selectedEquipment=normalizeEx((!planned&&ST.sbsEquipment?.[key])||name);
+  if(previousEquipment!==selectedEquipment)return null;
+  const sets=record.sets?.[key]||[];
+  const target=(i)=>i===3?priorWave.target:priorWave.normal;
+  const loads=[];
+  for(let i=0;i<4;i++){
+    const set=sets[i], w=sbsRecordedWeightLb(record,set);
+    if(!set||set._deleted||set._removed||set._suspect||!(w>0)||
+       !Number.isInteger(Number(set.r))||Number(set.r)<target(i)||
+       !sbsSameExercise(set._name,name))return null;
+    loads.push(w);
+  }
+  const floor=Math.min(...loads);
+  if(loads.filter(w=>Math.abs(w-floor)<1e-6).length<2)return null;
+  return floor;
+}
+
 function sbsPrescribe(key,week,p,name,{planned=false}={}) {
   const substituteAdvice=wave=>sbsBackupAdvice(key,name,wave,(!planned&&ST.sbsEquipment?.[key])||sbsSavedEquipment(key,name));
   const wave=sbsWaveFor(key,week), slot=sbsSlot(key);
@@ -7200,7 +7230,9 @@ function sbsPrescribe(key,week,p,name,{planned=false}={}) {
       return {...wave,load:advice.suggested,lift,backup:advice};
     }
     if(!lift?.tmLb)return {...wave,load:null,lift,unseeded:true};
-    return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor),lift};
+    const formulaLoad=sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor);
+    const hold=sbsHackWorkingHold(key,week,p,name,wave,lift,{planned});
+    return {...wave,load:hold>formulaLoad?hold:formulaLoad,lift,...(hold>formulaLoad?{heldFromLastWeek:true}:{})};
   }
   if(!sbsSameExercise(name,sbsName(key))){
     const advice=substituteAdvice(null);
@@ -9763,7 +9795,6 @@ function scheduleRestNotification(delay) {
   }
 }
 function startRestTimer(seconds, exName, nextText, afterText, isLast, owner=null) {
-  document.getElementById('rest-complete-dialog')?.close?.();
   if (ST.restGoTimeout) { clearTimeout(ST.restGoTimeout); ST.restGoTimeout = null; }
   if (ST.restHapticInterval) { clearInterval(ST.restHapticInterval); ST.restHapticInterval = null; }
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -9810,7 +9841,6 @@ function addRestTime(secs) {
 }
 
 function cancelRestTimer() {
-  document.getElementById('rest-complete-dialog')?.close?.();
   ST.restActive = false;
   ST.restExpired = false;
   ST.restSetOwner = null;
@@ -9866,13 +9896,6 @@ function restExpire() {
 }
 
 function renderRestReady() {
-  const dialog=document.getElementById('rest-complete-dialog');
-  const dialogNext=document.getElementById('rest-complete-next');
-  if(dialogNext)dialogNext.textContent=restNextLabel();
-  if(dialog && !dialog.open && typeof dialog.showModal==='function'){
-    dialog.oncancel=e=>{e.preventDefault();cancelRestTimer();};
-    dialog.showModal();
-  }
   const island = document.getElementById('rest-island');
   const cd = document.getElementById('rest-countdown');
   const nx = document.getElementById('ri-next');
@@ -11392,7 +11415,7 @@ function refreshWorkoutFocus(key) {
   const cueText = cue?.classList.contains('sbs-last-set') ? cue.querySelector('small')?.textContent : '';
   let previous = -1;
   for(let i=0;i<n;i++)if(sets[i]?.r && (previous<0 || (sets[i].ts||0)>=(sets[previous].ts||0)))previous=i;
-  const reserves=previous>=0 && (ST.currentProgram!==SBS_ID||previous===3)
+  const reserves=previous>=0 && ST.currentProgram!==SBS_ID
     ? '<div class="live-reserves" aria-label="Reps in reserve">Set '+(previous+1)+' reserve'+[1,2].map(v=>'<button type="button" data-reserve="'+v+'" aria-pressed="'+(sets[previous].rir===v)+'">'+v+'</button>').join('')+'</div>':'';
   target.innerHTML='<div class="live-focus-title"><strong>Set '+(idx+1)+' of '+n+'</strong>'+(lastText?'<span class="live-last-perf">Last time · '+escHtml(lastText)+'</span>':'')+'</div>'+
     '<div class="live-set-strip" aria-label="Set progress">'+strip+'</div>'+
@@ -11525,13 +11548,14 @@ function exerciseCardHTML(ex, key, i, isAddition) {
           onclick="openNumpad(this,'${key}',${si},${i},'r')" oninput="markDraft('${key}',${si})">
       </label>
       <div class="set-act">
-        ${isLogged ? rirPillsHTML(key, si, logged.rir) : ''}
+        ${isLogged && (ST.currentProgram!==SBS_ID || ST.editingWorkoutId) ? rirPillsHTML(key, si, logged.rir) : ''}
         <button class="set-log-btn${isLogged ? ' logged' : ''}" aria-label="${isLogged ? 'Undo' : 'Log'} set ${si + 1}"
           onclick="${isLogged ? `unlogSet('${key}',${si},${i})` : `logSet('${key}',${si},${i})`}">${isLogged ? checkSVG() : UI_ICON.arrow}</button>
       </div>
     </div>
     ${sbsTarget!=null&&si===3?`<div class="sbs-inline sbs-last-set"><div><strong>Set 4 target · ${sbsTarget} reps</strong><small>Stop when good form breaks.</small></div><div id="sbs-feedback-${key}" aria-live="polite"></div></div>`:''}
     ${sbsQ?.up&&si===0?`<div class="sbs-inline">↑ Up from last time</div>`:''}
+    ${sbsQ?.heldFromLastWeek&&si===0?`<div class="sbs-inline">Keeping last week’s proven working weight.</div>`:''}
     ${sbsQ?.backup&&si===0?sbsBackupLine(key,displayName,sbsQ.backup):sbsQ?.unseeded&&si===0?`<div class="sbs-inline">No matching sets yet. ${sbsLiveWeek()===1?'Log your Week 1 working sets to establish a benchmark.':'No verified Week 1 benchmark. Enter a weight for today'+(sbsQ.target!==undefined?' or set a manual training max in SBS settings.':'.')}</div>`:''}
     ${prHtml}
     ${sbsQ?'':trendHtml}
@@ -12166,10 +12190,8 @@ function refreshRestUpcoming() {
   if(next.label===ST.restNextText) return;
   ST.restNextText=next.label;
   LS.set('dcrgym_rest_next',next.label);
-  for(const id of ['ri-next','rest-complete-next']) {
-    const el=document.getElementById(id);
-    if(el) el.textContent=restNextLabel();
-  }
+  const el=document.getElementById('ri-next');
+  if(el) el.textContent=restNextLabel();
 }
 function logSet(key, si, exIdx, force) {
   const prog = PROGRAMS.find(p => p.id === ST.currentProgram);
@@ -12279,7 +12301,7 @@ function logSet(key, si, exIdx, force) {
       btn.innerHTML = checkSVG();
       btn.setAttribute('aria-label', 'Undo set ' + (si + 1));
       btn.onclick = () => unlogSet(key, si, exIdx);
-      if (!document.getElementById('rir-' + key + '-' + si)) btn.insertAdjacentHTML('beforebegin', rirPillsHTML(key, si, 0));
+      if ((ST.currentProgram!==SBS_ID || ST.editingWorkoutId) && !document.getElementById('rir-' + key + '-' + si)) btn.insertAdjacentHTML('beforebegin', rirPillsHTML(key, si, 0));
     }
 
     if (isPR) {

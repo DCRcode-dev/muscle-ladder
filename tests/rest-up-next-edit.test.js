@@ -1,9 +1,6 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 const {boot}=require('./harness');
-const {win:w,errors}=boot(path.resolve(__dirname,'../index.html'),{dcrgym_history:[],dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_repairs_frozen:true,dcrgym_schema_version:3},{setup(win){
-  win.HTMLDialogElement.prototype.showModal=function(){this.open=true};
-  win.HTMLDialogElement.prototype.close=function(){this.open=false};
-}});
+const {win:w,errors}=boot(path.resolve(__dirname,'../index.html'),{dcrgym_history:[],dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_repairs_frozen:true,dcrgym_schema_version:3});
 try{
   const key='p14_s1_0', d=w.document;
   w.eval(`ST.currentProgram='p14';ST.currentSession='p14_s1';ST.workoutStart=Date.now()-31000;ST.workoutStartedAt=ST.workoutStart;
@@ -18,9 +15,9 @@ try{
   assert.match(d.getElementById('ri-next').textContent,/Set 2 · 105 lb/);
   assert.match(JSON.parse(w.localStorage.getItem('dcrgym_rest_next')),/105 lb/);
   w.restExpire();
-  assert.match(d.getElementById('rest-complete-next').textContent,/105 lb/);
+  assert.match(d.getElementById('ri-next').textContent,/105 lb/);
   weight.value='110';w.markDraft(key,1);
-  assert.match(d.getElementById('rest-complete-next').textContent,/110 lb/);
+  assert.match(d.getElementById('ri-next').textContent,/110 lb/);
   assert.equal(w.eval('ST.restEndTime'),end,'weight edit must not restart rest');
   assert.equal(w.eval('JSON.stringify(ST.restSetOwner)'),owner);
   assert.equal(w.eval('JSON.stringify(ST.workoutSets)'),logged,'draft edit must not modify logged set');

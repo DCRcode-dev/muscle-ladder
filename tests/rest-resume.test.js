@@ -13,10 +13,7 @@ first.eval(`ST.currentProgram='p14';ST.currentSession='p14_s1';ST.screen='workou
 const start=first.eval('ST.workoutStartedAt'), deadline=first.eval('ST.restEndTime'), now=first.Date.now();
 const snapshot=dumpStore(first);first.close();
 function resume(store,offset,check){
-  const {win,errors}=boot(html,store,{now:now+offset,setup(w){
-    w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
-    w.HTMLDialogElement.prototype.close=function(){this.open=false};
-  }});
+  const {win,errors}=boot(html,store,{now:now+offset});
   try{win.resumeWorkout();check(win);assert.equal(errors.length,0,errors.join('\n'));}
   finally{win.close();}
 }
@@ -41,9 +38,10 @@ const ready={...legacySnapshot,dcrgym_rest_ready:{start:legacy.start,session:leg
 delete ready.dcrgym_rest_end;
 resume(ready,100000,w=>{
   assert.equal(w.eval('ST.restExpired'),true);
-  assert.equal(w.document.getElementById('rest-complete-dialog').open,true);
-  w.cancelRestTimer();
-  assert.equal(w.document.getElementById('rest-complete-dialog').open,false);
+  assert(w.document.querySelector('#rest-island.visible.go'));
+  assert(!w.document.querySelector('#rest-complete-dialog'));
+  w.document.querySelector('#rest-island .ri-dismiss').click();
+  assert(!w.document.querySelector('#rest-island.visible'));
 });
 resume({...legacySnapshot,dcrgym_rest_owner:{...legacy,loggedAt:legacy.loggedAt-1}},30000,w=>{
   assert.equal(w.eval('ST.restActive'),false,'different logged set must not restore');
