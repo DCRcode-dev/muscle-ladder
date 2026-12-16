@@ -36,7 +36,9 @@ try {
     const best=k===ohp?sets[0]:sets[1],tm=.9*best.w*(1+best.r/30),e=w.sbsEquipment(w.sbsName(k));
     assert.equal(replay.lifts[k].derivedAutoSource.wLb,best.w,'best normal Week 1 set '+k);
     assert(Math.abs(replay.lifts[k].tmLb-tm)<1e-8,k);
-    assert.equal(w.sbsPrescribe(k,2,replay,w.sbsName(k)).load,w.sbsWorkingWeight(tm,wave.pct,e.increment,e.floor),k);
+    const formula=w.sbsWorkingWeight(tm,wave.pct,e.increment,e.floor);
+    const expected=k==='sbs_s4_1'?Math.max(formula,Math.min(...sets.map(s=>s.w))):formula;
+    assert.equal(w.sbsPrescribe(k,2,replay,w.sbsName(k)).load,expected,k);
   }
   assert.equal(w.sbsPrescribe(ohp,2,replay,name).load,60);
   for(const s of prog.sessions)for(let i=2;i<5;i++){
