@@ -11454,7 +11454,9 @@ function exerciseCardHTML(ex, key, i, isAddition) {
   const isExpanded = ST.expandedCards.has(key);
   const isCompleted = ST.completedCards.has(key);
   const displayName = liveExName(key, ex);
-  const sbsQ=ST.currentProgram===SBS_ID&&sbsSlot(key)?sbsPrescribe(key,sbsLiveWeek(),sbsReplay(),displayName):null;
+  const sbsPlanReplay=ST.currentProgram===SBS_ID&&sbsSlot(key)?sbsReplay():null;
+  const sbsQ=sbsPlanReplay?sbsPrescribe(key,sbsLiveWeek(),sbsPlanReplay,displayName):null;
+  const sbsAccessoryPerf=sbsPlanReplay?.nonTm?.[key];
   const sbsTarget=sbsQ?.target;
   const muscle = getMuscle(displayName) !== 'Other' ? getMuscle(displayName) : getMuscle(name);
   const subbed = !isAddition && ST.workoutSubs && ST.workoutSubs[key];
@@ -11514,7 +11516,18 @@ function exerciseCardHTML(ex, key, i, isAddition) {
 
     if (!logged && sbsQ) {
       if (!(draft && draft.w !== '')) preW=sbsQ.load!=null?sbsDisplayUnit(sbsQ.load):'';
-      if (!(draft && draft.r !== '') && sbsTarget!==undefined) preR=si===3&&sbsTarget!==null?'':sbsQ.normal;
+      if (!(draft && draft.r !== '')) {
+        if(sbsTarget!==undefined) preR=si===3&&sbsTarget!==null?'':sbsQ.normal;
+        else {
+          const top=repTop(reps);
+          if(Number.isFinite(bottomReps)&&Number.isFinite(top)&&top>=bottomReps) {
+            // Show a program target, not an out-of-range result or an older
+            // program's reps. On higher load, start at the bottom of the range.
+            const prior=sbsSameExercise(sbsAccessoryPerf?.name,displayName)?sbsAccessoryPerf.repsPerSet?.[si]:null;
+            preR=!sbsQ.up&&Number.isInteger(prior)&&prior>=bottomReps&&prior<=top?prior:bottomReps;
+          }
+        }
+      }
     }
     if (!logged && !sbsQ && ST.currentProgram===SBS_ID && !(draft && draft.w!=='')) preW='';
     const isLastSet = si === totalSets - 1;
