@@ -6547,7 +6547,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.16 · ota-50 · sbs-week-one-benchmark';
+const APP_BUILD = '2026.12.16 · ota-51 · sbs-accessory-progression';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -6983,7 +6983,7 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           if(adj){lift.tmLb=adj.tmAfter;lift.lastChangePct=adj.pct;lift.lastChangeReason=adj.diff+' reps vs target';perSlot[key]=adj;}
         }else{
           const name=sbsName(key,state);
-          const logged=sets.map(s=>s&&Number.isInteger(Number(s.r))&&s.r>0&&!s._deleted&&!s._removed&&!s._suspect&&
+          const logged=sets.slice(0,3).map(s=>s&&Number.isInteger(Number(s.r))&&s.r>0&&!s._deleted&&!s._removed&&!s._suspect&&
             sbsSameExercise(s._name||resolveWorkoutSetExName(w,key,sets),name)&&sbsRecordedWeightLb(w,s)!=null?
             {weightLb:sbsRecordedWeightLb(w,s),reps:Number(s.r)}:null);
           const positive=logged.filter(s=>s?.weightLb>0);
@@ -7098,7 +7098,7 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
   for(const w of hist) {
     if(w?.programId!==SBS_ID||w.sessionId!==key.slice(0,-2)||w._dupOf||w._deleted||String(w.id)===String(ST.editingWorkoutId))continue;
     const j=state.tmDeltasByWorkout?.[w.id],sets=w.sets?.[key]||[];
-    if(!j||((j.cycle??1)!==(state.cycleNumber??1))||j.skipped||j.duplicate||j.historyOnly||j.backdated||w.partial||w.isBackdated||
+    if(!j||((j.cycle??1)!==(state.cycleNumber??1))||j.skipped||j.duplicate||j.historyOnly||j.backdated||w.partial||w.isBackdated||w._sbsBackdated||
        normalizeEx(j.equipment?.[key]||name)!==normal)continue;
     for(let i=0;i<sets.length;i++){
       const a=sets[i];
@@ -7116,11 +7116,14 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
   const increment=normalizeEx(name).includes('dumbbell')?5:(state.backupIncrements?.[normal]||sbsEquipment(name).increment);
   let suggested=null;
   if(accessory&&comparable){
+    // Require a comparable Week 1 benchmark, but use the latest logged
+    // working load. A mixed or incomplete most recent session earns no step.
+    const newest=evidence.find(item=>item.index<3);
     const cap=Number(sbsSlot(key).ex.reps.split('–').at(-1));
-    const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(comparable.weight,increment):comparable.weight;
-    suggested=baseline+(comparable.matchedReps.every(r=>r>=cap)?increment:0);
+    const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(newest.weight,increment):newest.weight;
+    suggested=baseline+(newest.anchor&&newest.matchedReps.every(r=>r>=cap)?increment:0);
   }
-  if(comparable && wave?.target!=null && Math.abs(comparable.reps-wave.target)<=6)
+  if(!accessory && comparable && wave?.target!=null && Math.abs(comparable.reps-wave.target)<=6)
     suggested=profile.method==='last set'?sbsRepMatchedLoad(comparable.weight,comparable.reps,wave.target,increment):
       sbsRound(profile.strength/(30+wave.target),increment);
   // During a deload use the lower programmed intensity, never a failure target.
