@@ -22,11 +22,18 @@ try {
     assert.equal(s.exercises[4].name,['Cable Crunch','Dragon Flag','Seated Calf Raise','Cable Crunch','Dragon Flag'][i]);
   }
   const oldPrograms=JSON.parse(JSON.stringify(w.eval('PROGRAMS').slice(0,-1)));
-  // Cable Crunch is the sole approved change to earlier prescriptions. Rebuild
-  // the baseline on this test copy so the original hash protects every other field.
+  // Restore only expressly approved prescription edits on this test copy,
+  // so the original hash continues protecting every unrelated field.
   const oldCrunches=oldPrograms.flatMap(p=>p.sessions.flatMap(s=>s.exercises.filter(e=>e.id==='cable_crunch')));
   assert.equal(oldCrunches.length,20);
   for(const e of oldCrunches){assert.equal(e.reps,'12–15'); e.reps='10';}
+  const oldExercises=oldPrograms.flatMap(p=>p.sessions.flatMap(s=>s.exercises));
+  const formerMachines=oldExercises.filter(e=>e.id==='chest_supported_t_bar_row');
+  assert.equal(formerMachines.length,2);
+  for(const e of formerMachines){assert.equal(e.name,'Seated Cable Row'); e.name='Chest-Supported T-Bar Row';}
+  const replacedBackups=oldExercises.filter(e=>JSON.stringify(e.substitutions)===JSON.stringify(['Seated Cable Row','Barbell Row']));
+  assert.equal(replacedBackups.length,6);
+  for(const e of replacedBackups)e.substitutions[0]='Chest-Supported T-Bar Row';
   const digest=crypto.createHash('sha256').update(JSON.stringify(oldPrograms)).digest('hex');
   assert.equal(digest,'ffe3804f8a7a8c88ec1afac0793b11837a4b7276ca872b03bbad246753fec4fc','previous program definitions must remain unchanged');
   const adj=(tm,actual,week,mult=1)=>{const v=w.sbsWaveFor(key,week);return w.sbsAdjust(tm,actual,v.target,v.isDeload,mult);};

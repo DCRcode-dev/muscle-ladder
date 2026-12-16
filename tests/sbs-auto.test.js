@@ -3,11 +3,11 @@ const {boot}=require('./harness');
 const {win:w,errors}=boot(path.join(__dirname,'../index.html'),{dcrgym_settings:{sound:false,sheets:'',weightUnit:'lb'},dcrgym_default_prog:'sbs',dcrgym_repairs_frozen:true,dcrgym_schema_version:3});
 try {
   const k='sbs_s1_0',name=w.sbsName(k);
-  const prior=(id,endTime,items)=>({id,programId:'import',sessionId:'import-any',startTime:endTime-1,endTime,sets:{x:items.map(([w,r,_name])=>({w,r,_name}))}});
+  const prior=(id,endTime,items)=>({id,programId:'import',sessionId:'import-any',startTime:endTime-1,endTime,_unitLb:true,sets:{x:items.map(([w,r,_name])=>({w,r,_name}))}});
   const evidence=[prior('old',50,[[280,8,name]]),prior('new',150,[[185,8,name],[190,6,name],[410,8,'Hack Squat']])];
   const source=w.sbsSeed(name,evidence,true);assert.equal(source.wLb,185);
   const base=w.sbsAutoInitialize(w.sbsState(),evidence,false);
-  assert.equal(base.perLift[k].tmLb,210.9);
+  assert(Math.abs(base.perLift[k].tmLb-210.9)<1e-9);
   assert.equal(base.perLift.sbs_s1_1.tmLb,null);
   base.perLift[k].tmLb=199;assert.equal(w.sbsAutoInitialize(base,evidence,false).perLift[k].tmLb,199,'existing max preserved');
   w.saveHistory(evidence);
@@ -16,7 +16,7 @@ try {
   assert(d.querySelector('.sbs-start-card').textContent.includes('Start workout'));
   assert(!d.querySelector('.sbs-start-card').textContent.includes('Set up training maxes'));
   w.startWorkoutFromHome('sbs','sbs_s1');
-  assert.equal(w.sbsState().perLift[k].tmLb,210.9);
+  assert(Math.abs(w.sbsState().perLift[k].tmLb-210.9)<1e-9);
   const open='sbs_s1_1';
   assert(Number(d.getElementById('wi-'+k+'-0').value)>0);
   assert.equal(d.getElementById('wi-'+open+'-0').value,'');

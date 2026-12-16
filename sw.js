@@ -1,5 +1,5 @@
 
-const CACHE = 'dcr-gym-v59';
+const CACHE = 'dcr-gym-v61';
 const ASSETS = ['./index.html', './fitbit-overlay.js', './manifest.json', './Resources/icon-192.png', './Resources/icon-512.png', './Resources/apple-touch-icon.png', './Resources/icon-maskable-192.png', './Resources/icon-maskable-512.png', './Resources/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -88,13 +88,15 @@ self.addEventListener('message', e => {
       self.__restTimer = setTimeout(() => {
         self.__restTimer = null;
         self.__resolveRestTimer = null;
-        self.registration.showNotification('Lock In DCR!', {
+        self.registration.showNotification('Rest complete', {
           body: 'Rest over — next set is waiting.',
           icon: './Resources/icon-192.png',
           badge: './Resources/icon-192.png',
           vibrate: [300, 100, 300, 100, 300, 100, 400],
           tag: 'dcr-rest',
           renotify: true,
+          requireInteraction: true,
+          silent: false,
         }).then(resolve).catch(resolve);
       }, delay);
     });

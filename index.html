@@ -1463,6 +1463,23 @@ body.numpad-open #bottom-nav { transform: translateX(-50%) translateY(140%); }
   padding: 0 20px 40px;
 }
 .bottom-sheet.visible { transform: translateY(0); }
+/* Workout history uses its own modal so the workout editor and timer keep their state. */
+.active-history-btn{border:0;border-radius:10px;padding:0 8px;min-height:44px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--text);font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+#active-set-history{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:620px;max-height:76dvh;border:1px solid var(--border);border-radius:24px 24px 0 0;padding:16px 18px max(12px,env(safe-area-inset-bottom));background:var(--bg);color:var(--text);box-shadow:0 -12px 55px #2615052c;overflow:hidden}
+#active-set-history[open]{display:flex;flex-direction:column}
+#active-set-history::backdrop{background:#30231c62}
+#active-set-history header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#active-set-history h2{font-size:clamp(19px,5vw,24px);margin:2px 0 0;line-height:1.15}
+.active-history-label{text-transform:uppercase;font-size:10px;letter-spacing:.11em;font-weight:800;color:var(--text-secondary)}
+#active-set-history header button{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--card);color:var(--text);font-size:24px;cursor:pointer}
+.active-history-status{margin:4px 0 12px;padding:5px 9px;width:max-content;border-radius:10px;background:color-mix(in srgb,#748d78 17%,var(--bg));font-size:11px;font-weight:750}
+.active-history-scroll{overflow:auto;overscroll-behavior:contain}
+.active-history-session{border:1px solid var(--border);border-radius:16px;background:var(--card);padding:12px;margin-bottom:10px}
+.active-history-session h3{font-size:15px;margin:0}
+.active-history-session p{font-size:12px;margin:4px 0 8px;color:var(--text-secondary)}
+.active-history-session ul{padding:0;margin:0;list-style:none}
+.active-history-session li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:13px}
+body:has(#active-set-history[open]){overflow:hidden}
 .bs-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 20px; }
 .bs-title { font-size: var(--fs-xl); font-weight: 700; margin-bottom: 16px; }
 .bs-section-lbl { font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
@@ -2904,10 +2921,15 @@ button.hist-month-card:active { transform:scale(0.99); }
 .pv-on-deck .pv-kicker {font-size:8px;color:#e3cfaa;margin-bottom:3px}
 #rest-island.pv-rest .ri-btn{min-width:44px;min-height:44px;padding:0 6px;border-radius:12px;font-size:11px}
 #rest-island.pv-rest .ri-add{color:#26362b;background:#e6b86f}
+#rest-island.pv-rest .ri-subtract{color:#f6f4e9;background:#42594a}
+@media(max-width:390px){#rest-island.pv-rest #rest-hud-ring{display:none}}
 #rest-island.pv-rest .ri-skip{color:#f6f4e9;background:#42594a}
 #rest-island.pv-rest.go {animation:none;background:#29523c}
+#rest-complete-dialog{max-width:min(88vw,420px);width:100%;padding:24px;border:0;border-radius:22px;background:#f7f5ea;color:#22352a;text-align:center;box-shadow:0 18px 55px #0006}
+#rest-complete-dialog::backdrop{background:#17291e88}
+#rest-complete-dialog button{width:100%;min-height:46px;border:0;border-radius:14px;background:#42594a;color:white;font:inherit;font-weight:700}
 #rest-island.pv-rest .ri-dismiss {display:none;color:#f6f4e9;background:#42594a;padding-inline:9px}
-#rest-island.pv-rest.go :is(.ri-add,.ri-skip) {display:none}
+#rest-island.pv-rest.go :is(.ri-add,.ri-subtract,.ri-skip) {display:none}
 #rest-island.pv-rest.go .ri-dismiss {display:inline-block}
 #rest-island.pv-rest:active{transform:translate(-50%,0)}
 #rest-island.pv-rest:not(.visible){visibility:hidden}
@@ -3026,6 +3048,7 @@ body.rest-active #workout-pill.visible{bottom:calc(var(--nav-h) + 88px + env(saf
   </button>
 </nav>
 <!-- ── Rest Island — global floating capsule, follows you to every screen ── -->
+<dialog id="rest-complete-dialog" aria-labelledby="rest-complete-title"><h2 id="rest-complete-title">Rest complete</h2><p id="rest-complete-next"></p><button type="button" onclick="cancelRestTimer()">Dismiss</button></dialog>
 <div id="rest-island" class="pv-rest" role="region" aria-label="Rest timer">
   <div id="rest-hud-ring">
     <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
@@ -3036,6 +3059,7 @@ body.rest-active #workout-pill.visible{bottom:calc(var(--nav-h) + 88px + env(saf
   <div id="rest-countdown" role="timer" aria-live="off">0:00</div><span id="rest-announcement" class="pv-only-status" role="status"></span>
   <div id="ri-detail">
     <div class="pv-on-deck"><div class="pv-kicker">Up next</div><div id="ri-next"></div></div>
+    <button type="button" class="ri-btn ri-subtract" aria-label="Subtract 30 seconds" onclick="addRestTime(-30)">−30s</button>
     <button type="button" class="ri-btn ri-add" aria-label="Add 30 seconds" onclick="addRestTime(30)">+30s</button>
     <button type="button" class="ri-btn ri-skip" onclick="cancelRestTimer()">Skip</button>
     <button type="button" class="ri-btn ri-dismiss" onclick="cancelRestTimer()">Dismiss</button>
@@ -3208,7 +3232,7 @@ const PROGRAMS = [
             notes: ""
           },
           {
-            id: "chest_supported_t_bar_row", name: "Chest-Supported T-Bar Row", superset: null,
+            id: "chest_supported_t_bar_row", name: "Seated Cable Row", superset: null,
             warmupSets: "2–3", workingSets: 3, reps: "8–10",
             rest: "2–3 min",
             substitutions: ["Pendlay Row", "Dumbbell Row"],
@@ -3265,7 +3289,7 @@ const PROGRAMS = [
             notes: ""
           },
           {
-            id: "chest_supported_t_bar_row", name: "Chest-Supported T-Bar Row", superset: null,
+            id: "chest_supported_t_bar_row", name: "Seated Cable Row", superset: null,
             warmupSets: "2–3", workingSets: 3, reps: "8–10",
             rest: "2–3 min",
             substitutions: ["Dumbbell Row", "Cable Row"],
@@ -3552,7 +3576,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -3781,7 +3805,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4113,7 +4137,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4342,7 +4366,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4681,7 +4705,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "12–15",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -4992,7 +5016,7 @@ const PROGRAMS = [
             id: "dumbbell_row", name: "Dumbbell Row", superset: null,
             warmupSets: "1–2", workingSets: 3, reps: "10–12",
             rest: "2–3 min",
-            substitutions: ["Chest-Supported T-Bar Row", "Barbell Row"],
+            substitutions: ["Seated Cable Row", "Barbell Row"],
             notes: ""
           },
           {
@@ -5284,16 +5308,16 @@ const PROGRAMS = [
             "notes": ""
           },
           {
-            "id": "t_bar_row",
-            "name": "Chest-Supported T-Bar Row",
+            "id": "seated_cable_row",
+            "name": "Seated Cable Row",
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
             "reps": "8–12",
             "rest": "90 sec",
             "substitutions": [
-              "Seated Cable Row",
-              "Barbell Row"
+              "Barbell Row",
+              "Chest-Supported Dumbbell Row"
             ],
             "notes": ""
           },
@@ -5436,8 +5460,8 @@ const PROGRAMS = [
             "notes": ""
           },
           {
-            "id": "one_arm_dumbbell_row",
-            "name": "Single-Arm Dumbbell Row",
+            "id": "chest_supported_dumbbell_row",
+            "name": "Chest-Supported Dumbbell Row",
             "superset": null,
             "warmupSets": "0",
             "workingSets": 3,
@@ -5445,7 +5469,7 @@ const PROGRAMS = [
             "rest": "90 sec",
             "substitutions": [
               "Seated Cable Row",
-              "Chest-Supported Dumbbell Row"
+              "Barbell Row"
             ],
             "notes": ""
           },
@@ -5722,7 +5746,6 @@ const EXERCISE_REPOSITORY = [
   { name: 'Rope Straight-Arm Pulldown', muscle: 'Back', subMuscle: 'Lats (Pullover)', tag: 'Gym' },
   { name: 'Prone Superman Row (arms straight back)', muscle: 'Back', subMuscle: 'Lats (Pullover)', tag: 'Travel' },
   // Upper Back / Rhomboids / Rear Traps
-  { name: 'Chest-Supported T-Bar Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Barbell Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Pendlay Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
   { name: 'Cable Row', muscle: 'Back', subMuscle: 'Upper Back (Row/Traps)', tag: 'Gym' },
@@ -6432,6 +6455,8 @@ let ST = {
   restAfterText: '',
   restIsLast: false,
   restTicker: null,
+  restSetOwner: null,
+  workoutScroll: null,
   wakeLock: null,
   histTab: 'progress',
   expandedMuscle: null,
@@ -6522,7 +6547,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.12 · ota-47 · rest-recap-journal';
+const APP_BUILD = '2026.12.16 · ota-49 · sbs-rest-and-progression';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -6592,8 +6617,10 @@ function normalizeWorkoutUnits(w) {
     for (const [k, arr] of Object.entries(w.sets)) {
       if (!Array.isArray(arr)) continue;
       if (!k.endsWith('_wu')) {
-        w.sets[k] = arr.filter(s => s && s.r > 0);
-        if (w.sets[k].length === 0) {
+        w.sets[k] = isSbsPositionalSetKey(w, k)
+          ? Array.from(arr, s => s && s.r > 0 && !s._deleted && !s._removed ? s : null)
+          : arr.filter(s => s && s.r > 0);
+        if (!w.sets[k].some(s => s && s.r > 0)) {
           delete w.sets[k];
           continue;
         }
@@ -6822,7 +6849,7 @@ function sbsWaveFor(key,week) {
 }
 function sbsEquipment(name) {
   const n=normalizeEx(name);
-  if (n.includes('dumbbell')) return {floor:5,increment:2.5};
+  if (n.includes('dumbbell')) return {floor:5,increment:5};
   if (isBarbell(name, true) && !/^(hack squat|smith )/.test(n)) return {floor:45,increment:n.includes('overhead')?2.5:5};
   return {floor:0,increment:5};
 }
@@ -6869,8 +6896,8 @@ function sbsAutoInitialize(state=sbsState(),hist=getHistory(),persist=false){
   const at=Date.now();
   for(const key of pending){
     const name=sbsName(key,state), equip=sbsEquipment(name), evidence=sbsSeed(name,hist,true);
-    const tm=evidence?Math.max(equip.floor,Math.round(evidence.e1rm*.9*100)/100):null;
-    state.perLift[key]={tmLb:tm,cycleStartTmLb:tm,autoCalibrate:!tm,autoSource:evidence?{wLb:evidence.wLb,reps:evidence.reps,at:evidence.at}:null,
+    const tm=evidence?Math.max(equip.floor,evidence.e1rm*.9):null;
+    state.perLift[key]={tmLb:tm,cycleStartTmLb:tm,autoCalibrate:!tm,autoSource:evidence?{wLb:evidence.wLb,reps:evidence.reps,at:evidence.at,method:'epley-lb-v2'}:null,
       baseMultiplier:1,baseFloor:equip.floor,adjustmentMultiplier:1,roundingIncrementLb:equip.increment,tmPercentUsed:.9,manual:[],updatedAt:at};
   }
   if(persist)sbsSave(state);
@@ -6878,7 +6905,42 @@ function sbsAutoInitialize(state=sbsState(),hist=getHistory(),persist=false){
 }
 function sbsName(key,state=sbsState()) {return state.swaps?.[key]?.name || sbsSlot(key)?.ex.name;}
 function sbsHasTmSet(w) {
+  if(w.partial)return false;
   return [0,1].some(i=>(w.sets?.[w.sessionId+'_'+i]||[]).some(x=>x && x.r>0 && !x._deleted && !x._removed));
+}
+// Suggest, never silently apply, a correction for the initial incline signature.
+function sbsInclineCorrectionCandidate(key,lift,state,records,week){
+  const entries=state.tmDeltasByWorkout||{};
+  if(key!=='sbs_s1_1'||week!==2||(state.cycleNumber||1)!==1||!lift?.autoSource||
+     lift.autoSource.method==='epley-lb-v2'||lift.autoCalibrate||
+     !Array.isArray(lift.manual)||lift.manual.length||state.swaps?.[key])return null;
+  const prior=lift.cycleStartTmLb??lift.tmLb;
+  if(!Number.isFinite(prior)||prior<=45)return null;
+  const source=records.find(w=>{
+    const j=entries[w.id];
+    return w.sessionId==='sbs_s1'&&!w.partial&&!w._sbsSkipped&&!j?.duplicate&&!j?.historyOnly&&
+      (j?.assignedWeek??j?.week)===1&&!j?.notFailure?.[key]&&
+      sbsLoggedFinalSet(w.sets?.[key])&&!(w.sets[key][3].rir>0)&&
+      sbsSameExercise(w.sets[key][3]._name||resolveWorkoutSetExName(w,key,w.sets[key]),sbsName(key,state));
+  });
+  if(!source)return null;
+  const verifiedRecord = {...source,sets:{[key]:source.sets[key]}};
+  const best=sbsSeed(sbsName(key,state),[verifiedRecord]);
+  if(!best||Math.abs(prior-best.e1rm/2.2046226218)/(best.e1rm/2.2046226218)>.02)return null;
+  const initial=best.e1rm*.9, finalSet=source.sets[key][3], first=sbsWaveFor(key,1), next=sbsWaveFor(key,2);
+  const floor=lift.baseFloor??sbsEquipment(sbsName(key,state)).floor;
+  const result=sbsAdjust(initial,Number(finalSet.r),first.target,false,lift.baseMultiplier??lift.adjustmentMultiplier??1,floor);
+  if(!result)return null;
+  const tm=result.tmAfter, increment=lift.roundingIncrementLb??sbsEquipment(sbsName(key,state)).increment;
+  return {tm,load:sbsWorkingWeight(tm,next.pct,increment,floor),normal:next.normal,target:next.target,
+    initial,wLb:best.wLb,reps:best.reps,at:best.at};
+}
+function sbsSlotBackupAllowed(key,actualName,defaultName,workout,journal){
+  if(!actualName||sbsSameExercise(actualName,defaultName))return true;
+  if(!journal?.useSlotBackupAdjustment)return false;
+  const reported=workout.subs?.[key], listed=sbsSlot(key)?.ex?.substitutions||[];
+  return (reported&&sbsSameExercise(reported,actualName))||
+    listed.some(name=>sbsSameExercise(name,actualName));
 }
 // Replay active records in time order, starting from each lift's setup/manual anchors.
 // Log decisions live outside the history records and survive a soft-delete.
@@ -6895,7 +6957,9 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
     return j?.assignedWeek&&!j.duplicate&&!j.historyOnly&&(j.skipped||sbsHasTmSet(w))?[j.assignedWeek+':'+w.sessionId]:[];
   }));
   const lifts={}, used=new Set(), computed={}, nonTm={}, historyForWeek={};
-  for(const [k,l] of Object.entries(state.perLift||{})) lifts[k]={...l,tmLb:l.autoCalibrate?null:l.cycleStartTmLb??l.tmLb,lastChangePct:null,lastChangeReason:null};
+  for(const [k,l] of Object.entries(state.perLift||{}))
+    lifts[k]={...l,tmLb:l.autoCalibrate?null:l.cycleStartTmLb??l.tmLb,
+      lastChangePct:null,lastChangeReason:null,derivedAutoSource:null};
   const anchorApplied={}, activeMult={}, activeFloor={};
   function applyAnchors(at){
     for(const [k,l] of Object.entries(lifts)){
@@ -6923,18 +6987,23 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           const lift=lifts[key], wave=sbsWaveFor(key,week), last=sets[3];
           const actualName=last?last._name||resolveWorkoutSetExName(w,key,sets):null;
           const defaultWhenTrained=old.defaultNames?.[key]||sbsName(key,state);
-          if(actualName&&!sbsSameExercise(actualName,defaultWhenTrained))continue;
-          const logged=(old.inferSetCompletion ? sbsLoggedFinalSet(sets) : last && !last._deleted && !last._removed) && !old.notFailure?.[key] && !(last.rir>0) ? Number(last.r):null;
+          if(!sbsSlotBackupAllowed(key,actualName,defaultWhenTrained,w,old))continue;
+          const qualified=sbsQualifiedFinalSet(sets,old,key);
+          const logged=qualified&&!old.notFailure?.[key]&&!(qualified.rir>0)?Number(qualified.r):null;
           if(!lift||!wave)continue;
           if(!lift.tmLb){
-            // On an unrecognized lift, learn only from an entered same-exercise working set.
-            const first=sets.find(set=>set&&!set._deleted&&!set._removed&&Number(set.w)>0&&Number(set.r)>=3&&Number(set.r)<=15&&sbsSameExercise(set._name||resolveWorkoutSetExName(w,key,sets),defaultWhenTrained));
-            if(first){
-              const load=Number(first.w)*(w._unitLb===false?2.2046226218:1);
-              lift.tmLb=Math.max(activeFloor[key]??lift.baseFloor??0,Math.round(Math.min(load/wave.pct,.9*load*(1+Number(first.r)/30))*100)/100);
-              lift.lastChangeReason='Learned from first workout';
+            if(!wave.isDeload&&lift.autoCalibrate){
+              const evidence=sbsSeed(defaultWhenTrained,[{...w,sets:{[key]:sets.slice(0,1)}}]);
+              if(evidence){
+                lift.tmLb=Math.max(activeFloor[key]??lift.baseFloor??0,evidence.e1rm*.9);
+                lift.derivedAutoSource={...evidence,method:'epley-lb-v2'};
+                lift.lastChangeReason='Learned from logged workout';
+              }
             }
-            continue;
+          }
+          if (key==='sbs_s1_1' && week===1) {
+            const corrected=sbsInclineCorrectionCandidate(key,lift,{...state,tmDeltasByWorkout:{...entries,[w.id]:{...old,week}}},[w],2);
+            if(corrected) lift.tmLb=corrected.initial;
           }
           // A permanent exercise swap is a manual anchor, never attribute its new max to earlier sessions.
           const adj=sbsAdjust(lift.tmLb,logged,wave.target,wave.isDeload,activeMult[key]??lift.baseMultiplier??lift.adjustmentMultiplier??1,activeFloor[key]??lift.baseFloor??sbsEquipment(sbsName(key,state)).floor);
@@ -6972,6 +7041,13 @@ function sbsRotation(prog,hist){
     nextSession:p.finished?null:prog.sessions[p.day-1],nextSessionId:p.finished?null:prog.sessions[p.day-1].id,isFirst:p.n===0,
     justCompletedFullCycle:p.finished,lastWorkout:trained.at(-1),sbs:p};
 }
+function sbsRecordedWeightLb(workout,set){
+  const weight=Number(set?.w);
+  if(!Number.isFinite(weight)||weight<0)return null;
+  if(workout?._unitLb===true)return weight;
+  if(workout?._unitLb===false)return weight*2.2046226218;
+  return null; // No metadata: do not guess units from the size of the lift.
+}
 function sbsSeed(name,hist=getHistory(),recent=false){
   let best=null;
   const evidence=recent?[...hist].sort((a,b)=>(b.endTime||b.startTime||0)-(a.endTime||a.startTime||0)):hist;
@@ -6980,9 +7056,12 @@ function sbsSeed(name,hist=getHistory(),recent=false){
     for(const [key,sets] of Object.entries(w.sets||{})){
       if(key.endsWith('_wu')||!Array.isArray(sets))continue;
       const fallback=resolveWorkoutSetExName(w,key,sets);
+      const hasConflictingNames=sets.some(set=>set?._name&&!sbsSameExercise(set._name,fallback));
       for(const set of sets){
-        if(!set||!(set.w>0)||!(set.r>0)||(recent&&(set.r<3||set.r>15))||set._deleted||set._removed||!sbsSameExercise(set._name||fallback,name))continue;
-        const wLb=Number(set.w)*(w._unitLb===false?2.2046226218:1);
+        const checkedName=set?._name||(!hasConflictingNames?fallback:null);
+        if(!set||!Number.isInteger(Number(set.r))||!(set.r>0)||set._deleted||set._removed||set._suspect||!sbsSameExercise(checkedName,name))continue;
+        const wLb=sbsRecordedWeightLb(w,set);
+        if(!(wLb>0))continue;
         const e1rm=wLb*(1+Number(set.r)/30), at=w.endTime||set.ts||w.startTime||0;
         if(!best||e1rm>best.e1rm||(e1rm===best.e1rm&&at>best.at))best={wLb,reps:set.r,e1rm,at};
       }
@@ -7107,20 +7186,26 @@ function sbsPrescribe(key,week,p,name) {
       return {...wave,load:advice.suggested,lift,backup:advice};
     }
     if(!lift?.tmLb)return {...wave,load:null,lift,unseeded:true};
-    return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,lift.roundingIncrementLb,equip.floor),lift};
+    return {...wave,load:sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor),lift};
   }
   if(!sbsSameExercise(name,sbsName(key))){
     const advice=sbsBackupAdvice(key,name,null,ST.sbsEquipment?.[key]||sbsSavedEquipment(key,name));
     return {load:advice.suggested,backup:advice};
   }
   const perf=p.nonTm[key], high=Number(slot.ex.reps.split('–').at(-1));
-  if(!perf||!sbsSameExercise(perf.name,name))return {};
-  const up=perf.weightLb>0&&name!=='Dragon Flag'&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
+  if(!perf||!sbsSameExercise(perf.name,name)){
+    if((key==='sbs_s3_2'||key==='sbs_s5_2')&&sbsSameExercise(name,slot.ex.name)){
+      const evidence=sbsSeed(name,getHistory(),true);
+      if(evidence)return {load:evidence.wLb};
+    }
+    return {};
+  }
+  const up=perf.weightLb>0&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
   return {load:perf.weightLb+(up?sbsEquipment(name).increment:0),up};
 }
 function sbsPhase(week){
   const block=Math.ceil(week/7);
-  return `Week ${week} of 21 · Block ${block} of 3`;
+  return `Week ${week} of 21 · ${21-week} weeks left · Block ${block} of 3 (${block*7-week} weeks left in block)`;
 }
 function sbsDeloadNotice(week){
   if([6,13,20].includes(week))return 'Next week is a deload: loads drop to 60% / 55%, with no training max adjustments.';
@@ -7211,15 +7296,17 @@ function sbsOpenSetup(){
   const keys=Object.keys(SBS_FOCUS);
   const groupList=getProgramById(SBS_ID).sessions;
   function formRow(k){
-    const {ex,kind}=sbsSlot(k), n=sbsName(k,s), l=p.lifts[k], seed=l?.autoSource||null;
-    const ranked=[...new Set([ex.name,...ex.substitutions,...keys.filter(k2=>SBS_FOCUS[k2]===SBS_FOCUS[k]).map(k2=>sbsSlot(k2).ex.name),n])].filter(Boolean);
+    const {ex,kind}=sbsSlot(k), n=sbsName(k,s), l=p.lifts[k], seed=l?.manual?.length?null:(l?.derivedAutoSource||l?.autoSource||null);
+    const correction=sbsInclineCorrectionCandidate(k,l,s,p.historyForWeek[1]||[],p.week);
+    const ranked=[...new Set([ex.name,...ex.substitutions,...keys.filter(k2=>SBS_FOCUS[k2]===SBS_FOCUS[k]).map(k2=>sbsSlot(k2).ex.name),n])].filter(x=>x&&(x===n||sbsOptionAllowed(x,k)));
     const exercise=`<label>Exercise<select data-field="name" onchange="sbsChangeExercise(this)">${ranked.map(x=>`<option${x===n?' selected':''}>${escHtml(x)}</option>`).join('')}</select></label>`;
     const wrapper=`<div class="sbs-setup-row" data-sbs-key="${k}" data-old-name="${escAttr(n)}">`;
     if(kind==='other')return wrapper+exercise+'</div>';
     return wrapper+`<div class="sbs-max-row">
-      <div><strong data-field="display-name">${escHtml(n)}</strong><small data-field="source">${seed?`From ${formatWeight(seed.wLb)} lb × ${seed.reps}`:l?'Saved training max':'Enter a training max or calculate one below.'}</small></div>
+      <div><strong data-field="display-name">${escHtml(n)}</strong><small data-field="source">${seed?`From ${formatWeight(seed.wLb)} lb × ${seed.reps}${seed.at?' on '+new Date(seed.at).toLocaleDateString():''}`:l?.tmLb?'Saved training max':'Enter a training max or calculate one below.'}</small></div>
       <label class="sbs-max-field"><span>TM (lb)</span><input aria-label="${escAttr(n)} training max in pounds" inputmode="decimal" data-field="tm" type="number" step="any" min="0.01" oninput="this.dataset.manual='1'" value="${l?.tmLb??''}"></label>
       </div>
+      ${correction?`<div class="sbs-feedback">Check the training max: ${formatWeight(correction.wLb)} lb × ${correction.reps}${correction.at?' on '+new Date(correction.at).toLocaleDateString():''} suggests ${correction.tm.toFixed(2)} lb after the Week 1 adjustment. Week 2: ${formatWeight(correction.load)} lb × ${correction.normal}, final target ${correction.target}. <button type="button" class="btn btn-sheet-ghost" data-candidate-tm="${correction.tm}" onclick="sbsFillCorrection(this)">Use this training max</button></div>`:''}
       <details class="sbs-lift-options"><summary>Lift options</summary>${exercise}<div class="sbs-fields">
       <label>% of estimated max<input inputmode="decimal" data-field="percent" type="number" min="85" max="90" step=".1" value="${(l?.tmPercentUsed??.9)*100}" oninput="sbsEstimate(this,false)"></label>
       <label>Round to (lb)<input inputmode="decimal" data-field="increment" type="number" step=".5" min=".5" required value="${l?.roundingIncrementLb??sbsEquipment(n).increment}"></label>
@@ -7245,6 +7332,13 @@ function sbsOpenSetup(){
     const best=sbsSeed(row.dataset.oldName);
     if(best)tm.dataset.seed=best.e1rm;
   });
+}
+function sbsFillCorrection(el){
+  const tm=el.closest('.sbs-setup-row')?.querySelector('[data-field=tm]');
+  const candidate=Number(el.dataset.candidateTm);
+  if(!tm||!Number.isFinite(candidate)||candidate<=0)return;
+  tm.value=String(candidate);
+  tm.dataset.manual='1';
 }
 function sbsChangeExercise(el){
   const row=el.closest('.sbs-setup-row'), tm=row.querySelector('[data-field=tm]');
@@ -7278,7 +7372,10 @@ function sbsConfirmSetup(event){
   for(const row of event.currentTarget.querySelectorAll('.sbs-setup-row')){
     const key=row.dataset.sbsKey,v=k=>row.querySelector('[data-field='+k+']')?.value;
     const name=v('name'), from=sbsName(key,s), slot=sbsSlot(key), old=p.lifts[key];
-    if(name!==from)replaces[key]={name,updatedAt:now};
+    if(name!==from){
+      if(!sbsOptionAllowed(name,key)){document.getElementById('sbs-setup-error').textContent='Choose an exercise that fits the SBS program.';return;}
+      replaces[key]={name,updatedAt:now};
+    }
     if(slot.kind==='other')continue;
     const hasMax=Number(v('tm'))>0,tm=hasMax?Math.max(sbsEquipment(name).floor,Number(v('tm'))):null, inc=Number(v('increment')), mult=Number(v('mult')), pct=Number(v('percent'))/100;
     if(!(inc>0&&mult>0&&pct>=.85&&pct<=.9)){
@@ -7310,15 +7407,22 @@ function sbsLoggedFinalSet(sets) {
   if (![0,1,2,3].every(i => sets?.[i] && Number(sets[i].r)>0 && !sets[i]._deleted && !sets[i]._removed)) return null;
   return sets[3];
 }
+function sbsQualifiedFinalSet(sets,journal,key){
+  if(journal?.inferSetCompletion&&!journal.completeWhenFirstCredited?.[key])return sbsLoggedFinalSet(sets);
+  const last=sets?.[3];
+  return last&&Number(last.r)>0&&!last._deleted&&!last._removed?last:null;
+}
 function sbsResultText(a){return `Target ${a.target} · Logged ${a.actual} · ${a.diff>0?'+':''}${a.diff} reps · TM ${a.tmBefore.toFixed(2)} → ${a.tmAfter.toFixed(2)} lb (${a.pct===0?'no change':(a.pct>0?'+':'')+(a.pct*100).toFixed(2)+'%'})`;}
 function sbsRefreshFeedback(key) {
   const box=document.getElementById('sbs-feedback-'+key);
   if(!box)return;
-  const sets=ST.workoutSets?.[key], last=sbsLoggedFinalSet(sets);
+  const sets=ST.workoutSets?.[key], saved=sbsState().tmDeltasByWorkout?.[ST.editingWorkoutId];
+  const last=saved?sbsQualifiedFinalSet(sets,saved,key):sbsLoggedFinalSet(sets);
   if(!last){box.textContent=sets?.[3]?.r?'Incomplete set log. No training max change.':'';return;}
   if(ST.isBackdated){box.textContent='Saved to history only. Training max unchanged.';return;}
-  if(!sbsSameExercise(last._name||liveExName(key,sbsSlot(key).ex),sbsName(key))){
-    box.textContent='Backup set logged. Original training max unchanged.';return;
+  if(!sbsSlotBackupAllowed(key,last._name||liveExName(key,sbsSlot(key).ex),
+      saved?.defaultNames?.[key]||sbsName(key),{subs:ST.workoutSubs},saved||{useSlotBackupAdjustment:true})){
+    box.textContent='Backup set logged. This workout does not change the slot training max.';return;
   }
   if(sbsRtfMap()[key]||last.rir>0){box.textContent='Not to failure. No training max change.';return;}
   const week=sbsLiveWeek(),w=sbsWaveFor(key,week),s=sbsState(),l=sbsReplay(undefined,s).lifts[key], planned=s.tmDeltasByWorkout?.[ST.editingWorkoutId]?.perSlot?.[key]?.tmBefore;
@@ -7327,6 +7431,12 @@ function sbsRefreshFeedback(key) {
   box.textContent=a?sbsResultText(a):'';
 }
 // Keep the SBS prescription and training max tied to the programmed slot.
+function sbsOptionAllowed(name, key = '') {
+  const n=resolveAlias(normalizeEx(name));
+  if (/\b(?:hanging(?: straight)? leg raises?|block pulls?)\b/.test(n)) return false;
+  if (/\bromanian deadlift\b/.test(n) && /^sbs_s[1-5]_[01]$/.test(key) && key !== 'sbs_s3_0') return false;
+  return true;
+}
 function sbsSubstituteOptions(key){
   const slot=sbsSlot(key);
   if(!slot)return [];
@@ -7334,7 +7444,7 @@ function sbsSubstituteOptions(key){
   const identity=n=>resolveAlias(normalizeEx(n));
   const seen=new Set(), hidden=new Set([...ST.blacklistedExercises].map(identity)), choices=[];
   function add(name,tier){
-    if(!name)return;
+    if(!name || !sbsOptionAllowed(name, key))return;
     const id=identity(name), info=getExerciseInfo(name);
     if(seen.has(id)||hidden.has(id))return;
     seen.add(id);
@@ -7392,7 +7502,12 @@ function sbsPrepareLog(state,entry,histBefore,notFailure,isBackdated=ST.isBackda
   state.tmDeltasByWorkout[entry.id]={...old,cycle:old?.cycle||state.cycleNumber,sessionId:entry.sessionId,
     defaultNames:old?.defaultNames||Object.fromEntries([0,1].map(i=>[entry.sessionId+'_'+i,sbsName(entry.sessionId+'_'+i,state)])),
     equipment:{...(old?.equipment||{}),...(equipment||{})},
-    notFailure:{...(notFailure||old?.notFailure||{})},inferSetCompletion:old?!!old.inferSetCompletion:true,updatedAt:Date.now(),
+    notFailure:{...(notFailure||old?.notFailure||{})},inferSetCompletion:old?!!old.inferSetCompletion:true,
+    useSlotBackupAdjustment:old?!!old.useSlotBackupAdjustment:true,
+    completeWhenFirstCredited:{...(old?.completeWhenFirstCredited||{}),...Object.fromEntries([0,1].flatMap(i=>{
+      const key=entry.sessionId+'_'+i;
+      return sbsLoggedFinalSet(entry.sets?.[key])?[[key,true]]:[];
+    }))},updatedAt:Date.now(),
     assignedWeek:old?old.assignedWeek:(isBackdated?null:week),
     historyOnly:old?.historyOnly??(!old&&(isBackdated||staleCycle)),
     duplicate:old?.duplicate??(!isBackdated&&!old?.historyOnly&&alreadyCompleted)};
@@ -8019,6 +8134,49 @@ function noticeSheet(title, body) {
     <div class="confirm-actions">
       <button class="btn btn-primary" onclick="closeSheet()">OK</button>
     </div>`);
+}
+
+// Read-only history overlay. Never open a historical entry in the live editor.
+function showActiveSetHistory(button,key) {
+  const slot=slotForKey(key);
+  if (!slot || ST.screen!=='workout') return;
+  const name=liveExName(key,slot.ex), unit=getWeightUnit();
+  const cutoff=Number(ST.workoutStart)||Date.now();
+  const sessions=getHistory().filter(w=>{
+    const at=Number(w?.startTime||w?.endTime);
+    return w?.sets && !w._dupOf && !w._deleted && String(w.id)!==String(ST.editingWorkoutId) && at>0 && at<cutoff;
+  }).sort((a,b)=>Number(b.startTime||b.endTime)-Number(a.startTime||a.endTime)).flatMap(w=>{
+    const rows=Object.entries(w.sets).flatMap(([key,sets])=>{
+      if(key.endsWith('_wu') || !Array.isArray(sets)) return [];
+      const fallback=resolveWorkoutSetExName(w,key,sets);
+      return sets.flatMap((set,i)=>{
+        const reps=Number(set?.r);
+        if (set?._deleted||set?._removed||!Number.isFinite(reps)||reps<=0||!exercisesMatch(name,set?._name||fallback)) return [];
+        const raw=set.w, weight=Number(raw), recorded=w._unitLb===true?'lb':w._unitLb===false?'kg':'';
+        const shown=recorded&&recorded!==unit?weight*(unit==='kg'?1/LB_PER_KG:LB_PER_KG):weight;
+        const load=raw==null||raw===''||!Number.isFinite(weight)||set._suspect?'Load unavailable':
+          weight===0?'BW':formatWeight(Math.round(shown*10)/10)+' '+(recorded?unit:'(unit unrecorded)');
+        return ['<li><span>Set '+(i+1)+'</span><strong>'+escHtml(load)+' × '+reps+'</strong></li>'];
+      });
+    });
+    if (!rows.length) return [];
+    const date=new Date(Number(w.startTime||w.endTime)).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    return ['<article class="active-history-session"><h3>'+escHtml(date)+'</h3><p>'+escHtml(w.sessionName||'Workout')+'</p><ul>'+rows.join('')+'</ul></article>'];
+  });
+  let dialog=document.getElementById('active-set-history');
+  if (!dialog) {
+    dialog=document.createElement('dialog');
+    dialog.id='active-set-history';
+    dialog.setAttribute('aria-labelledby','active-set-history-title');
+    document.body.appendChild(dialog);
+  }
+  if (dialog.open) return;
+  dialog.innerHTML='<header><div><span class="active-history-label">Exercise history</span><h2 id="active-set-history-title">'+escHtml(name)+'</h2></div><button type="button" aria-label="Close history">×</button></header>'+
+    '<p class="active-history-status">'+(ST.editingWorkoutId?'Workout edit still open':ST.isBackdated?'Workout draft still open':'Workout still running')+'</p>'+
+    '<div class="active-history-scroll" tabindex="0" aria-label="Past sessions">'+(sessions.length?sessions.join(''):'<p>No earlier sets logged for this exercise.</p>')+'</div>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{if(button?.isConnected)button.focus({preventScroll:true});},{once:true});
+  dialog.showModal();
 }
 
 function getLastPerformance(exName) {
@@ -8759,6 +8917,10 @@ function setSetSuspect(workoutId, key, si, on) {
 // Applies an edited copy of a workout onto the stored original. Changed sets keep the
 // original as _orig; removed sets go to _editArchive; removed exercises are listed in
 // _removedKeys so a stale cloud copy can't bring them back (G).
+function isSbsPositionalSetKey(workout, key) {
+  return workout?.programId === 'sbs' && /^sbs_s[1-5]_[0-4]$/.test(key) &&
+    key.startsWith(workout.sessionId + '_');
+}
 function mergeEditedSets(original, editedSets) {
   const out = {};
   const now = Date.now();
@@ -8782,26 +8944,35 @@ function mergeEditedSets(original, editedSets) {
     }
     removedKeys.delete(k);
     const len = Math.max(oArr ? oArr.length : 0, nArr.length);
-    const arr = [];
+    const positional = isSbsPositionalSetKey(original, k);
+    const arr = positional ? Array(len).fill(null) : [];
+    const put = (si, set) => { if (positional) arr[si] = set; else arr.push(set); };
     for (let si = 0; si < len; si++) {
       const o = oArr ? oArr[si] : null, n = nArr[si];
       if (!n) {
         if (o && o.r > 0) { archive.push({ key: k, si, set: o, at: now, why: 'removed in edit' }); changed = true; }
         continue;
       }
-      if (!o) { arr.push(n); changed = true; continue; }
+      if (!o) { put(si, n); changed = true; continue; }
       if (Number(o.w) === Number(n.w) && Number(o.r) === Number(n.r)) {
         const m = Object.assign({}, o, n);
         if (o.ts !== undefined) m.ts = o.ts;
         if (o._isPR !== undefined) m._isPR = o._isPR; else delete m._isPR;
         if (o._suspect) m._suspect = o._suspect;
-        arr.push(m);
-        if (n.rir !== o.rir && n.rir !== undefined) changed = true;
+        if (n.rir !== o.rir && n.rir !== undefined) {
+          changed = true;
+          if (positional) {
+            archive.push({ key: k, si, set: o, at: now, why: 'changed in edit' });
+            m._editedAt = now;
+          }
+        }
+        put(si, m);
       } else {
         const m = Object.assign({}, n, { _orig: o._orig || { w: o.w, r: o.r, ts: o.ts, _suspect: o._suspect }, _editedAt: now });
         if (!m._orig._suspect) delete m._orig._suspect;
         delete m._suspect;
-        arr.push(m); changed = true;
+        if (positional) archive.push({ key: k, si, set: o, at: now, why: 'changed in edit' });
+        put(si, m); changed = true;
       }
     }
     out[k] = arr;
@@ -9525,7 +9696,25 @@ function playSound(type) {
 }
 
 // ── Rest timer ────────────────────────────────────────────────────────────────
-function startRestTimer(seconds, exName, nextText, afterText, isLast) {
+function restWorkoutIdentity() {
+  return {start:ST.workoutStart,program:ST.currentProgram,session:ST.currentSession};
+}
+function restMatchesWorkout(owner) {
+  const workout=restWorkoutIdentity();
+  return !!owner && owner.start===workout.start && owner.program===workout.program && owner.session===workout.session;
+}
+function restOwnsSet(key, index, set) {
+  const owner=ST.restSetOwner;
+  return ST.restActive && !!set && restMatchesWorkout(owner) &&
+    owner.key===key && owner.index===index && owner.loggedAt===set.ts;
+}
+function scheduleRestNotification(delay) {
+  if (ST.swReg && ST.notifEnabled && navigator.serviceWorker?.controller) {
+    navigator.serviceWorker.controller.postMessage({type:'SCHEDULE_NOTIFICATION',delay:Math.max(0,delay)});
+  }
+}
+function startRestTimer(seconds, exName, nextText, afterText, isLast, owner=null) {
+  document.getElementById('rest-complete-dialog')?.close?.();
   if (ST.restGoTimeout) { clearTimeout(ST.restGoTimeout); ST.restGoTimeout = null; }
   if (ST.restHapticInterval) { clearInterval(ST.restHapticInterval); ST.restHapticInterval = null; }
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -9544,12 +9733,10 @@ function startRestTimer(seconds, exName, nextText, afterText, isLast) {
   LS.set('dcrgym_rest_end',  endTime);
   LS.set('dcrgym_rest_dur',  seconds);
   LS.set('dcrgym_rest_next', nextText || '');
-
-  if (ST.swReg && ST.notifEnabled && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.controller.postMessage({
-      type: 'SCHEDULE_NOTIFICATION', delay: seconds * 1000
-    });
-  }
+  LS.remove('dcrgym_rest_ready');
+  ST.restSetOwner=owner;
+  if(owner) LS.set('dcrgym_rest_owner',owner); else LS.remove('dcrgym_rest_owner');
+  scheduleRestNotification(seconds*1000);
 
   if (ST.restTicker) clearInterval(ST.restTicker);
   ST.restTicker = setInterval(tickRest, 200);
@@ -9558,28 +9745,30 @@ function startRestTimer(seconds, exName, nextText, afterText, isLast) {
 }
 
 function addRestTime(secs) {
-  if (!ST.restActive || ST.restExpired) return;
-  if (ST.restEndTime <= Date.now()) { restExpire(); return; }
-  ST.restEndTime += secs * 1000;
-  ST.restDuration = (ST.restDuration || 0) + secs;
+  if (!ST.restActive || ST.restExpired || !Number.isFinite(secs)) return;
+  const now=Date.now();
+  if (ST.restEndTime<=now) { restExpire(); return; }
+  ST.restEndTime=Math.max(now, ST.restEndTime+secs*1000);
+  ST.restDuration=Math.max(1,(ST.restDuration||0)+secs);
   LS.set('dcrgym_rest_end', ST.restEndTime);
   LS.set('dcrgym_rest_dur', ST.restDuration);
-  const remaining = Math.ceil((ST.restEndTime - Date.now()) / 1000);
-  const el = document.getElementById('rest-countdown');
-  if (el) el.textContent = formatDuration(remaining);
+  scheduleRestNotification(ST.restEndTime-now);
+  if (ST.restEndTime===now) { restExpire(); return; }
+  const remaining=Math.ceil((ST.restEndTime-now)/1000);
+  const el=document.getElementById('rest-countdown');
+  if(el) el.textContent=formatDuration(remaining);
   updateRestHudRing(remaining);
-  if (ST.swReg && ST.notifEnabled && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.controller.postMessage({
-      type: 'SCHEDULE_NOTIFICATION', delay: Math.max(0, ST.restEndTime - Date.now())
-    });
-  }
 }
 
 function cancelRestTimer() {
+  document.getElementById('rest-complete-dialog')?.close?.();
   ST.restActive = false;
   ST.restExpired = false;
+  ST.restSetOwner = null;
   document.body.classList.remove('rest-active');
   LS.remove('dcrgym_rest_end');
+  LS.remove('dcrgym_rest_ready');
+  LS.remove('dcrgym_rest_owner');
   const status = document.getElementById('rest-announcement');
   if (status) status.textContent = '';
   if (ST.restTicker) { clearInterval(ST.restTicker); ST.restTicker = null; }
@@ -9607,6 +9796,7 @@ function restExpire() {
   ST.restExpired = true;
   if (ST.restTicker) { clearInterval(ST.restTicker); ST.restTicker = null; }
   LS.remove('dcrgym_rest_end');
+  LS.set('dcrgym_rest_ready',restWorkoutIdentity());
   playSound('chime');
   haptic('restDone');
   
@@ -9623,11 +9813,22 @@ function restExpire() {
     haptic('restDone');
   }, 1200);
 
+  renderRestReady();
+}
+
+function renderRestReady() {
+  const dialog=document.getElementById('rest-complete-dialog');
+  const dialogNext=document.getElementById('rest-complete-next');
+  if(dialogNext)dialogNext.textContent=restNextLabel();
+  if(dialog && !dialog.open && typeof dialog.showModal==='function'){
+    dialog.oncancel=e=>{e.preventDefault();cancelRestTimer();};
+    dialog.showModal();
+  }
   const island = document.getElementById('rest-island');
   const cd = document.getElementById('rest-countdown');
   const nx = document.getElementById('ri-next');
   if (cd) cd.textContent = 'Ready';
-  if (nx && !nx.textContent) nx.textContent = restNextLabel();
+  if (nx) nx.textContent = restNextLabel();
   const status = document.getElementById('rest-announcement');
   if (status) status.textContent = 'Rest complete. ' + restNextLabel();
   if (island) {
@@ -9637,7 +9838,6 @@ function restExpire() {
   }
   const fill = document.getElementById('rest-hud-fill');
   if (fill) fill.style.strokeDashoffset = '0';
-  ST.restGoTimeout = setTimeout(() => cancelRestTimer(), 7000);
 }
 
 function restNextLabel() {
@@ -9841,6 +10041,10 @@ let _transitionTimer = null;
 
 function Maps(to, data={}) {
   const from = ST.screen;
+  const workoutEl=document.getElementById('screen-workout');
+  if(from==='workout' && to!=='workout' && workoutEl) ST.workoutScroll={...restWorkoutIdentity(),top:workoutEl.scrollTop};
+  const restoreWorkoutScroll=to==='workout' && from!=='workout' && restMatchesWorkout(ST.workoutScroll)
+    ? ST.workoutScroll.top : null;
   ST.screen = to;
   if (from && from !== to && SCREEN_ORDER.includes(to)) haptic('nav');   // ota-34 (10)
   if (typeof closeNumpad === 'function') closeNumpad();
@@ -9910,6 +10114,7 @@ function Maps(to, data={}) {
     toEl.style.display = 'block';
     toEl.classList.remove('slide-out-left', 'slide-out-right', 'slide-in-left', 'slide-in-right');
     toEl.classList.add('active');
+    if(restoreWorkoutScroll!==null) toEl.scrollTop=restoreWorkoutScroll;
     return;
   }
 
@@ -9932,6 +10137,7 @@ function Maps(to, data={}) {
   // Phase 1 — Position incoming screen off-canvas (no transition yet)
   toEl.style.transition = 'none';
   toEl.style.display = 'block';
+  if(restoreWorkoutScroll!==null) toEl.scrollTop=restoreWorkoutScroll;
   toEl.classList.remove('active', 'slide-out-left', 'slide-out-right');
   toEl.classList.add(goRight ? 'slide-in-right' : 'slide-in-left');
 
@@ -11081,6 +11287,7 @@ function rerenderCard(key) {
   const i = slot.isAddition ? slot.addId : slot.exIdx;
   el.outerHTML = exerciseCardHTML(slot.ex, key, i, slot.isAddition);
   refreshWorkoutFocus(key);
+  updateWorkoutSpotlight();
 }
 
 function refreshWorkoutFocus(key) {
@@ -11326,6 +11533,7 @@ function exerciseCardHTML(ex, key, i, isAddition) {
       </div>
       ${editorialLive?'<div class="live-training-art">'+trainingGlyph(trainingGlyphKind(displayName))+'</div>':''}
       <div class="ex-card-actions" onclick="event.stopPropagation()">
+        <button type="button" class="active-history-btn" onclick="showActiveSetHistory(this,'${key}')" aria-haspopup="dialog">History</button>
         <button class="ex-note-btn${(ST.workoutNotes[key] || noteVal) ? ' has-note' : ''}" id="notebtn-${key}"
           onclick="toggleNotePanel(event,'${key}','${noteKey}')" title="Exercise notes" aria-label="Exercise notes">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
@@ -11477,6 +11685,7 @@ function renderWorkout() {
     }
   }
   ST.expandedCards.forEach(refreshWorkoutFocus);
+  updateWorkoutSpotlight();
   updateProgressBadge();
   if(prog.id===SBS_ID) exList.forEach((_,i)=>sbsRefreshFeedback(sess.id+'_'+i));
   if (ST.pendingMuscleFocus) applyPendingMuscleFocus(); // ota-31 item 4
@@ -11779,6 +11988,12 @@ function updateProgressBadge() {
 
 
 // ── Workout actions ───────────────────────────────────────────────────────────
+function updateWorkoutSpotlight() {
+  const expanded=ST.expandedCards.size>0;
+  document.querySelectorAll('#screen-workout .ex-card').forEach(card=>{
+    card.classList.toggle('dimmed', ST.currentProgram!==SBS_ID && expanded && !card.classList.contains('expanded') && !card.classList.contains('completed'));
+  });
+}
 function toggleCard(key) {
   const isExpanded = ST.expandedCards.has(key);
   // Collapse all other cards first (accordion)
@@ -11802,12 +12017,7 @@ function toggleCard(key) {
   if(nowExpanded)refreshWorkoutFocus(key);
   updateProgressBadge();
 
-  // Spotlight: dim all other non-completed cards
-  document.querySelectorAll('.ex-card').forEach(c => {
-    if (c.id !== 'excard-' + key) {
-      c.classList.toggle('dimmed', nowExpanded && !c.classList.contains('completed'));
-    }
-  });
+  updateWorkoutSpotlight();
 
   // Auto-highlight first unlogged weight input on expand without summoning system keyboard
   if (nowExpanded) {
@@ -11856,6 +12066,45 @@ function getHistoricalBestE1RM(name) {
   return best;
 }
 
+function firstRestSet(key, ex) {
+  const sets=ST.workoutSets[key]||[];
+  for(let i=0;i<effSetCount(key,ex);i++) {
+    const logged=sets[i];
+    if(!logged?.r || logged._deleted || logged._removed) return i;
+  }
+  return -1;
+}
+function restTargetLabel(key, ex, index, prescription) {
+  const suffix=key+'-'+index;
+  const draft=ST.workoutDrafts?.[suffix];
+  const wave=ST.currentProgram===SBS_ID?sbsWaveFor(key,sbsLiveWeek()):null;
+  const rawWeight=document.getElementById('wi-'+suffix)?.value || draft?.w ||
+    (prescription?.load!=null?sbsDisplayUnit(prescription.load):'');
+  const weight=Number(rawWeight)>0 ? formatWeight(Number(rawWeight))+' '+getWeightUnit() : '';
+  let reps;
+  if(wave) reps=index===3 && !wave.isDeload && wave.target!=null ? wave.target+' target' : wave.normal;
+  else reps=document.getElementById('ri-'+suffix)?.value || draft?.r || effReps(key,ex);
+  return 'Set '+(index+1)+(weight && reps ? ' · '+weight+' × '+reps
+    : weight ? ' · '+weight : reps ? ' · '+reps+(wave?.target!=null && index===3?'':' reps') : '');
+}
+function restUpcomingSet(key, ex, sess, exIdx, isAdd) {
+  const remaining=firstRestSet(key,ex);
+  if(remaining!==-1) return {label:restTargetLabel(key,ex,remaining),after:'',isLast:false};
+  const order=sess.exercises.map((e,i)=>({ex:e,key:sess.id+'_'+i}));
+  const later=isAdd?order:order.slice(exIdx+1).concat(order.slice(0,exIdx));
+  const additions=(ST.workoutAdditions||[]).filter(a=>'add_'+a.id!==key)
+    .map(a=>({key:'add_'+a.id,ex:slotForKey('add_'+a.id)?.ex}));
+  for(const next of later.concat(additions)){
+    if(!next.ex) continue;
+    const index=firstRestSet(next.key,next.ex);
+    if(index===-1) continue;
+    const name=liveExName(next.key,next.ex);
+    const rx=ST.currentProgram===SBS_ID && sbsWaveFor(next.key,sbsLiveWeek())?
+      sbsPrescribe(next.key,sbsLiveWeek(),sbsReplay(),name):null;
+    return {label:name+' · '+restTargetLabel(next.key,next.ex,index,rx),after:'',isLast:true};
+  }
+  return {label:'Last exercise done',after:'',isLast:true};
+}
 function logSet(key, si, exIdx, force) {
   const prog = PROGRAMS.find(p => p.id === ST.currentProgram);
   const sess = prog && prog.sessions.find(s => s.id === ST.currentSession);
@@ -12076,39 +12325,10 @@ function logSet(key, si, exIdx, force) {
   const name = stripSuperset(ex.name);
   const restTimes = getRestTimes();
   const restSec = sbsRest(key) ?? (restTimes[normalizeEx(name)] || parseRestSeconds(ex.rest));
-  const unit = getWeightUnit();
-  if (restSec > 0) {
-    // Build next-set info text
-    let nextText = '', afterText = '';
-    const isLastSet = si === totalSets - 1;
-    if (isLastSet) {
-      // Find next programmed exercise (additions have no programmed successor)
-      const nextExIdx = exIdx + 1;
-      if (!isAdd && nextExIdx < sess.exercises.length) {
-        const nextEx = sess.exercises[nextExIdx];
-        const nextKey = `${sess.id}_${nextExIdx}`;
-        const nextName = liveExName(nextKey, nextEx);
-        const nextMem = getZoneMemory(nextName, effReps(nextKey, nextEx), { excludeId: ST.editingWorkoutId, sessionId: ST.currentSession });
-        const nextW = nextMem.entry && nextMem.entry.sets[0] ? formatWeight(dispW(nextMem.entry.sets[0].w)) + ' ' + unit
-          : (nextMem.estimate ? '~' + formatWeight(dispW(nextMem.estimate.w)) + ' ' + unit : (nextMem.anyLast && nextMem.anyLast.sets[0] ? formatWeight(dispW(nextMem.anyLast.sets[0].w)) + ' ' + unit : '?'));
-        nextText = 'Exercise done ✓  Up next: ' + nextName + ' · ' + nextW;
-      } else {
-        nextText = 'Last exercise done ✓';
-      }
-    } else {
-      const nextSi = si + 1;
-      const preW = ST.workoutSets[key] && ST.workoutSets[key][si] ? ST.workoutSets[key][si].w : w;
-      nextText = 'Next: Set ' + (nextSi + 1) + ' · ' + formatWeight(dispW(preW)) + ' ' + unit + ' × ' + r;
-      if (si === totalSets - 2) {
-        // Second to last — also show next programmed exercise
-        const nextExIdx = exIdx + 1;
-        if (!isAdd && nextExIdx < sess.exercises.length) {
-          const nextEx = sess.exercises[nextExIdx];
-          afterText = 'After: ' + stripSuperset(nextEx.name);
-        }
-      }
-    }
-    startRestTimer(restSec, name, nextText, afterText, isLastSet);
+  if (restSec > 0 && !ST.editingWorkoutId && !ST.isBackdated) {
+    const next=restUpcomingSet(key,ex,sess,exIdx,isAdd);
+    const owner={...restWorkoutIdentity(),key,index:si,loggedAt:ST.workoutSets[key][si].ts};
+    startRestTimer(restSec, name, next.label, next.after, next.isLast, owner);
   }
 }
 
@@ -12149,6 +12369,7 @@ function dismissWarmup(e, key, exNameNorm) {
 
 function unlogSet(key, si, exIdx) {
   if (!ST.workoutSets[key]) return;
+  if (restOwnsSet(key,si,ST.workoutSets[key][si])) cancelRestTimer();
   ST.workoutSets[key][si] = null;
   if(ST.currentProgram===SBS_ID&&si===3&&sbsSlot(key))sbsRefreshFeedback(key);
   saveNow();
@@ -12207,6 +12428,7 @@ function unlogSet(key, si, exIdx) {
     }
   }
   refreshWorkoutFocus(key);
+  updateWorkoutSpotlight();
   updateProgressBadge();
 }
 
@@ -12491,8 +12713,9 @@ function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').r
 function libListHTML(filter, collapsed) {
   const q = (filter || '').trim();
   const eq = (ST._lib && ST._lib.mode === 'sub' && ST._lib.equip) || 'All';
-  let items = EXERCISE_LIBRARY.filter(it => libMatches(it, q) && (eq === 'All' || equipOf(it) === eq));
-  const addBtn = q ? `<button class="lib-add-custom" onclick="showCustomExerciseSheet('${escAttr(q)}')">${UI_ICON.plus}<span>Add “${escHtml(q)}” as a new exercise</span></button>` : '';
+  let items = EXERCISE_LIBRARY.filter(it => libMatches(it, q) && (eq === 'All' || equipOf(it) === eq) &&
+    (ST.currentProgram !== SBS_ID || sbsOptionAllowed(it.name, ST._lib?.key || '')));
+  const addBtn = q && (ST.currentProgram !== SBS_ID || sbsOptionAllowed(q, ST._lib?.key || '')) ? `<button class="lib-add-custom" onclick="showCustomExerciseSheet('${escAttr(q)}')">${UI_ICON.plus}<span>Add “${escHtml(q)}” as a new exercise</span></button>` : '';
   if (items.length === 0) return `<div class="lib-empty">No exercises match “${escHtml(q)}”.</div>${addBtn}`;
   if (q) return items.slice(0, 60).map(it => libCard(it.name, it.muscle, it.tag, it.subMuscle)).join('') + addBtn;
   if (collapsed) return `<div class="lib-empty">Type to search ${EXERCISE_LIBRARY.length} exercises.</div>`;
@@ -12706,6 +12929,7 @@ function applySubstitution(key, exIdx, subName, sets, reps, makeDefault) {
 }
 
 function applyAddition(name, sets, reps) {
+  if (ST.currentProgram === SBS_ID && !sbsOptionAllowed(name)) return showToastMsg('This exercise is not part of SBS.');
   if (!ST.workoutAdditions) ST.workoutAdditions = [];
   const id = ST.workoutAdditions.reduce((m, a) => Math.max(m, a.id), -1) + 1;
   ST.workoutAdditions.push({ id: id, name: name, muscle: getMuscle(name), sets: sets, reps: String(reps), rest: '2–3 min' });
@@ -13019,18 +13243,23 @@ function resumeWorkout() {
     navigator.wakeLock.request('screen').then(wl => ST.wakeLock = wl).catch(()=>{});
   }
   
-  // Restore rest timer — island reappears with correct ring progress
-  const savedEnd = LS.get('dcrgym_rest_end');
-  if (savedEnd && savedEnd > Date.now()) {
-    ST.restActive = true;
-    ST.restExpired = false;
-    ST.restEndTime = savedEnd;
-    ST.restDuration = LS.get('dcrgym_rest_dur', 0) || 0;
-    ST.restNextText = LS.get('dcrgym_rest_next') || '';
+  // Restore the countdown/Ready UI only for this in-progress workout.
+  const savedEnd=LS.get('dcrgym_rest_end'), ready=LS.get('dcrgym_rest_ready');
+  const owner=LS.get('dcrgym_rest_owner');
+  if(!ST.editingWorkoutId && !ST.isBackdated && (!owner||restMatchesWorkout(owner)) &&
+      (Number(savedEnd)>0 || restMatchesWorkout(ready))) {
+    ST.restActive=true;
+    ST.restExpired=restMatchesWorkout(ready);
+    ST.restSetOwner=owner||null;
+    ST.restEndTime=Number(savedEnd)||Date.now();
+    ST.restDuration=LS.get('dcrgym_rest_dur',0)||0;
+    ST.restNextText=LS.get('dcrgym_rest_next')||'';
     document.body.classList.add('rest-active');
-    if (ST.restTicker) clearInterval(ST.restTicker);
-    ST.restTicker = setInterval(tickRest, 250);
-    renderRestIsland();
+    if(ST.restTicker) clearInterval(ST.restTicker);
+    ST.restTicker=null;
+    if(ST.restExpired) renderRestReady();
+    else if(ST.restEndTime<=Date.now()) restExpire();
+    else { ST.restTicker=setInterval(tickRest,250); renderRestIsland(); }
   }
   Maps('workout');
 }
@@ -15200,7 +15429,9 @@ function exportCSV() {
       const exIdx = parseInt(key.split('_').pop());
       const fallbackName = (sess && !isNaN(exIdx) && sess.exercises[exIdx]) ? stripSuperset(sess.exercises[exIdx].name) : 'Exercise';
       const escapeCsv = (str) => `"${String(str || '').replace(/"/g, '""')}"`;
-      (sets || []).filter(s => s && s.r > 0).forEach((s, i) => {
+      const csvSets = isSbsPositionalSetKey(w, key) ? sets : sets.filter(s => s && s.r > 0);
+      csvSets.forEach((s, i) => {
+        if (!s || !(s.r > 0) || (isSbsPositionalSetKey(w,key) && (s._deleted || s._removed))) return;
         const exName = (s && s._name) || fallbackName;
         const flag = w._dupOf ? 'duplicate copy' : (s._suspect ? 'suspect' : '');
         csv += `${escapeCsv(date)},${escapeCsv(progName)},${escapeCsv(sessName)},${escapeCsv(stripSuperset(exName))},${i+1},${(s && s.w)||0},${(s && s.r)||0},${escapeCsv(flag)}\n`;
@@ -16886,6 +17117,83 @@ async function recoverFromCloud() {
   }
 }
 
+// The Sheet's readable rows remain unchanged. Reconcile only individually proven SBS
+// edits at an existing slot/position using the existing edit archive and revision metadata.
+function reconcileExplicitSbsSetEdits(local, incoming) {
+  if (local.programId !== 'sbs' || incoming.programId !== 'sbs' ||
+      local.sessionId !== incoming.sessionId || !local._unitLb || !incoming._unitLb ||
+      !local.sets || !incoming.sets ||
+      String(LS.get('dcrgym_current_workout', null)?.editingWorkoutId || '') === String(local.id)) return local;
+  const localArchive = Array.isArray(local._editArchive) ? local._editArchive : [];
+  const incomingArchive = Array.isArray(incoming._editArchive) ? incoming._editArchive : [];
+  const nextSets = { ...local.sets }, accepted = [];
+  const localDeleted = new Set(local._removedKeys || []);
+  const incomingDeleted = new Set(incoming._removedKeys || []);
+  const validAt = n => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  const sameBase = (a,b) => a && b && validAt(a.ts) && a.ts === b.ts &&
+    Number(a.w) === Number(b.w) && Number(a.r) === Number(b.r) &&
+    (!Object.prototype.hasOwnProperty.call(b,'rir') || a.rir === b.rir) &&
+    (!b._name || normalizeEx(a._name || '') === normalizeEx(b._name));
+  const newestBefore = (k,i,at,reason) => incomingArchive.slice().reverse().find(v =>
+    v && v.key === k && v.si === i && v.at === at && v.why === reason);
+  let latest = Number(local._editedAt) || 0;
+  for (const [k, original] of Object.entries(local.sets)) {
+    if (!isSbsPositionalSetKey(local,k) || !Array.isArray(original) || localDeleted.has(k)) continue;
+    const remote = incoming.sets[k];
+    const result = original.slice();
+    let changed = false;
+    for (let i=0;i<original.length;i++) {
+      const ours = original[i], theirs = Array.isArray(remote) ? remote[i] : null;
+      if (!ours || ours._deleted || ours._removed || !(ours.r > 0)) continue;
+      const clock = Math.max(Number(ours._editedAt)||0, ...localArchive.filter(v =>
+        v && v.key === k && v.si === i && validAt(v.at)).map(v=>v.at));
+      if (theirs && theirs.r > 0 && !theirs._deleted && !theirs._removed) {
+        const at = theirs._editedAt;
+        if (!validAt(at) || at <= clock || !Number.isFinite(Number(theirs.w)) || Number(theirs.w) < 0 ||
+            !Number.isInteger(Number(theirs.r)) || !ours._name || !theirs._name ||
+            normalizeEx(ours._name) !== normalizeEx(theirs._name)) continue;
+        const trace = newestBefore(k,i,at,'changed in edit');
+        // Older releases kept only the original values. Accept that evidence only
+        // over a matching, unedited local set, never a locally edited revision.
+        const before = trace?.set || (!clock ? theirs._orig : null);
+        if (!sameBase(ours,before)) continue;
+        const updated = { ...ours, w:theirs.w, r:theirs.r, _editedAt:at };
+        if (validAt(theirs.ts)) updated.ts = theirs.ts;
+        if (Number.isInteger(theirs.rir) && theirs.rir >= 0) updated.rir = theirs.rir;
+        if (theirs._orig && !ours._orig) updated._orig = theirs._orig;
+        result[i] = updated;
+        if (trace) accepted.push(trace);
+        latest = Math.max(latest,at); changed = true;
+      } else {
+        // Only a newer explicit removal with matching ancestry can turn a set
+        // into a hole. Missing exercises or indices alone are never removals.
+        if (!(Array.isArray(remote) ? i < remote.length : incomingDeleted.has(k))) continue;
+        const removal = incomingArchive.filter(v => v && v.key === k && v.si === i &&
+          v.why === 'removed in edit' && validAt(v.at) && v.at > clock && sameBase(ours,v.set))
+          .sort((a,b)=>b.at-a.at)[0];
+        if (!removal) continue;
+        result[i] = null;
+        accepted.push(removal);
+        latest = Math.max(latest,removal.at); changed = true;
+      }
+    }
+    if (changed) {
+      if (result.some(s=>s && s.r>0)) nextSets[k]=result;
+      else { delete nextSets[k]; localDeleted.add(k); }
+    }
+  }
+  if (latest === (Number(local._editedAt)||0) && accepted.length === 0 &&
+      Object.keys(nextSets).every(k=>nextSets[k]===local.sets[k])) return local;
+  const result = { ...local, sets:nextSets, _editedAt:latest };
+  if (localDeleted.size) result._removedKeys=[...localDeleted];
+  if (accepted.length) {
+    const unique = [...localArchive];
+    for (const a of accepted) if (!unique.some(v =>
+      v && v.key===a.key && v.si===a.si && v.at===a.at && v.why===a.why)) unique.push(a);
+    result._editArchive = unique;
+  }
+  return result;
+}
 function mergeHistories(local, remote) {
   const deletedIds = new Set((LS.get('dcrgym_deleted_ids', []) || []).map(String));
   const cloudDeleted = new Set((LS.get('dcrgym_cloud_deleted_ids', []) || []).map(String));   // ota-36: incoming only
@@ -16909,8 +17217,10 @@ function mergeHistories(local, remote) {
     if (!map.has(id)) {
       map.set(id, w);
     } else {
-      // Local workout ALWAYS wins; only fill in any exercise completely missing from local
-      const existing = map.get(id);
+      // Local data wins unless an SBS edit proves its exact prior set and revision.
+      const stored = map.get(id);
+      const existing = reconcileExplicitSbsSetEdits(stored,w);
+      if (existing !== stored) map.set(id,existing);
       if (existing && existing.sets && w.sets) {
         const existingExNames = [];
         for (const [ek, eSets] of Object.entries(existing.sets)) {
