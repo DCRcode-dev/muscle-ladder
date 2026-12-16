@@ -136,9 +136,9 @@ try {
   assert.equal(w.sbsReplay(timeline,full).week,1);
   assert.equal(w.sbsReplay(timeline,full).n,0);
   const nonTmKey='sbs_s1_2', nonTmName=w.sbsName(nonTmKey,full);
-  const nonTm0=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,repsPerSet:[12,12,12]}}},nonTmName);
+  const nonTm0=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,samePositive:true,repsPerSet:[12,12,12]}}},nonTmName);
   assert.equal(nonTm0.load,65);assert(nonTm0.up);
-  const nonTm1=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,repsPerSet:[12,12,11]}}},nonTmName);
+  const nonTm1=w.sbsPrescribe(nonTmKey,1,{nonTm:{[nonTmKey]:{name:nonTmName,weightLb:60,samePositive:true,repsPerSet:[12,12,11]}}},nonTmName);
   assert.equal(nonTm1.load,60);assert(!nonTm1.up);
   console.log('PASS the full 21-week rotation, duplicate protection, new cycle and accessory progression');
 

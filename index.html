@@ -6983,10 +6983,21 @@ function sbsReplay(hist=getHistory(),state=sbsState(),excludedId=null) {
           if(adj){lift.tmLb=adj.tmAfter;lift.lastChangePct=adj.pct;lift.lastChangeReason=adj.diff+' reps vs target';perSlot[key]=adj;}
         }else{
           const name=sbsName(key,state);
-          const valid=sets.filter(s=>s&&Number.isInteger(Number(s.r))&&s.r>0&&!s._deleted&&!s._removed&&!s._suspect&&
-            sbsSameExercise(s._name||resolveWorkoutSetExName(w,key,sets),name)&&sbsRecordedWeightLb(w,s)!=null);
-          if(valid.length&&week===1)accessoryBaseline[key]=true;
-          if(valid.length&&accessoryBaseline[key]) nonTm[key]={name,weightLb:sbsRecordedWeightLb(w,valid.at(-1)),repsPerSet:valid.map(s=>s.r),updatedAt:at};
+          const logged=sets.map(s=>s&&Number.isInteger(Number(s.r))&&s.r>0&&!s._deleted&&!s._removed&&!s._suspect&&
+            sbsSameExercise(s._name||resolveWorkoutSetExName(w,key,sets),name)&&sbsRecordedWeightLb(w,s)!=null?
+            {weightLb:sbsRecordedWeightLb(w,s),reps:Number(s.r)}:null);
+          const positive=logged.filter(s=>s?.weightLb>0);
+          const bodyweight=trainingGlyphKind(name)==='body'&&logged.some(s=>s?.weightLb===0);
+          if((positive.length||bodyweight)&&week===1)accessoryBaseline[key]=true;
+          if(accessoryBaseline[key]&&(positive.length||bodyweight&&!nonTm[key]?.weightLb)){
+            const working=[logged[0],logged[1],logged[2]];
+            const samePositive=working.every(s=>s?.weightLb>0&&Math.abs(s.weightLb-working[0].weightLb)<1e-6);
+            nonTm[key]={name,weightLb:positive.at(-1)?.weightLb??0,repsPerSet:working.map(s=>s?.reps??null),
+              samePositive,updatedAt:at};
+          }else if(accessoryBaseline[key]&&logged.some(Boolean)&&nonTm[key]){
+            // A later unusable weighted session can't earn an increment from an older set triple.
+            nonTm[key]={...nonTm[key],samePositive:false};
+          }
         }
       }
     }
@@ -7106,7 +7117,8 @@ function sbsBackupAdvice(key,name,wave,equipment=name,hist=getHistory(),state=sb
   let suggested=null;
   if(accessory&&comparable){
     const cap=Number(sbsSlot(key).ex.reps.split('–').at(-1));
-    suggested=comparable.weight+(comparable.matchedReps.every(r=>r>=cap)?increment:0);
+    const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(comparable.weight,increment):comparable.weight;
+    suggested=baseline+(comparable.matchedReps.every(r=>r>=cap)?increment:0);
   }
   if(comparable && wave?.target!=null && Math.abs(comparable.reps-wave.target)<=6)
     suggested=profile.method==='last set'?sbsRepMatchedLoad(comparable.weight,comparable.reps,wave.target,increment):
@@ -7172,8 +7184,10 @@ function sbsPrescribe(key,week,p,name) {
   }
   const perf=p.nonTm[key], high=Number(slot.ex.reps.split('–').at(-1));
   if(!perf||!sbsSameExercise(perf.name,name))return {load:null,unseeded:true};
-  const up=perf.weightLb>0&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
-  return {load:perf.weightLb+(up?sbsEquipment(name).increment:0),up};
+  const up=perf.weightLb>0&&perf.samePositive===true&&perf.repsPerSet.length>=3&&perf.repsPerSet.slice(0,3).every(r=>r>=high);
+  const increment=sbsEquipment(name).increment;
+  const baseline=normalizeEx(name).includes('dumbbell')?sbsRound(perf.weightLb,increment):perf.weightLb;
+  return {load:baseline+(up?increment:0),up};
 }
 function sbsPhase(week){
   const block=Math.ceil(week/7);

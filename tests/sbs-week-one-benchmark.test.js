@@ -64,6 +64,29 @@ try {
     assert(w.sbsBackupAdvice(k,alt,wave,'Bench A',[previous,now],s).suggested>0,k);
     assert.equal(w.sbsBackupAdvice(k,alt,wave,'Bench B',[now],s).suggested,null,k);
   }
+  for(const [reps,expected] of [[[8,8,8],70],[[12,12,12],75]]) {
+    const k='sbs_s5_2', primary=w.sbsName(k), alternate='Single-Arm Dumbbell Row';
+    const perf={name:primary,weightLb:71,repsPerSet:reps,samePositive:true};
+    assert.equal(w.sbsPrescribe(k,2,{nonTm:{[k]:perf}},primary).load,expected);
+    assert.equal(perf.weightLb,71,'stored performance must remain unrounded');
+    const w1={id:'db-backup',programId:'sbs',sessionId:'sbs_s5',_unitLb:true,endTime:500,sets:{[k]:raw(alternate,[71,71,71],reps)}};
+    const state={...baseline,backupIncrements:{'dumbbells a':2.5},tmDeltasByWorkout:{'db-backup':{cycle:2,assignedWeek:1,equipment:{[k]:'Dumbbells A'}}}};
+    const advice=w.sbsBackupAdvice(k,alternate,null,'Dumbbells A',[w1],state);
+    assert.equal(advice.suggested,expected);
+    assert.equal(advice.last.weight,71,'shown historical set must remain unrounded');
+  }
+  const accessory='sbs_s3_2', cable=w.sbsName(accessory), pull='sbs_s4_2';
+  for(const [loads,expected,up] of [
+    [[120,120,120],125,true],[[120,115,120],120,false],[[0,42.5,47.5],47.5,false],[[120,120,0],120,false],
+    [[0,0,0],null,undefined], [[120,0,0],120,false]
+  ]) {
+    const wk1={...current.sbs_s3,sets:{...current.sbs_s3.sets,[accessory]:raw(cable,loads,[12,12,12])}};
+    const q=w.sbsPrescribe(accessory,2,w.sbsReplay([wk1],baseline),cable);
+    assert.equal(q.load,expected,loads.join('/'));assert.equal(q.up,up,loads.join('/'));
+  }
+  const bw=w.sbsName(pull);
+  const bwW1={...current.sbs_s4,sets:{...current.sbs_s4.sets,[pull]:raw(bw,[0,0,0],[12,12,12])}};
+  assert.equal(w.sbsPrescribe(pull,2,w.sbsReplay([bwW1],baseline),bw).load,0,'known bodyweight stays bodyweight');
   assert.equal(JSON.stringify({baseline,current,old,later}),before);
   const d=w.document;
   w.sbsSave(baseline);w.saveHistory(full);w.beginWorkout('sbs','sbs_s4');w.renderWorkout();
