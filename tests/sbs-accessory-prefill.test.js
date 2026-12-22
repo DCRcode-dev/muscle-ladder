@@ -12,7 +12,15 @@ try {
   });
   w.sbsSave(state);w.saveHistory(h);w.beginWorkout('sbs',day);w.renderWorkout();
   const d=w.document, get=i=>d.getElementById('ri-'+key+'-'+i);
-  assert.deepEqual([0,1,2].map(i=>get(i).value),['8','8','11'],'use a target in range, not an old out-of-range result');
+  assert.deepEqual([0,1,2].map(i=>get(i).value),['12','12','12'],'maintained weight targets the top of the program range on every set');
+  const fly=day+'_3', fname=w.sbsName(fly), row=h.find(x=>x.sessionId===day);
+  row.sets[fly]=[11,15,10].map(r=>({w:25,r,_name:fname}));
+  w.saveHistory(h);w.beginWorkout('sbs',day);w.renderWorkout();
+  assert.deepEqual([0,1,2].map(i=>d.getElementById('ri-'+fly+'-'+i).value),['15','15','15'],'maintained isolation load targets cap on every set');
+  assert.match(d.querySelector('#excard-'+fly).textContent,/Goal: 15 reps per set/);
+  row.sets[fly][0].w=30;
+  w.saveHistory(h);w.beginWorkout('sbs',day);w.renderWorkout();
+  assert.equal(d.getElementById('ri-'+fly+'-0').value,'15','lower recommended weight targets the full range');
   for(const row of h.find(x=>x.sessionId===day).sets[key]) row.r=12;
   w.saveHistory(h);w.beginWorkout('sbs',day);w.renderWorkout();
   assert.equal(d.getElementById('wi-'+key+'-0').value,'85');
