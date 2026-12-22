@@ -6,6 +6,7 @@ const {win:w,errors}=boot(path.join(__dirname,'../index.html'),{
 });
 try {
   const program=w.getProgramById('sbs'), hack='sbs_s4_1', name=w.sbsName(hack);
+  const overhead='sbs_s4_0', overheadName=w.sbsName(overhead);
   const d=w.document, empty=JSON.parse(JSON.stringify(w.sbsAutoInitialize(w.sbsState(),[],false)));
   for(const key of Object.keys(empty.perLift)){
     const equip=w.sbsEquipment(w.sbsName(key));
@@ -24,6 +25,7 @@ try {
       }
       if(day===4&&week===1)work.sets[hack]=sets(name,[150,150,150,150],[12,12,12,15],0);
       if(day===4&&week===2)work.sets[hack]=sets(name,[160,160,160,160],[12,12,12,14],1);
+      if(day===4&&week===2)work.sets[overhead]=sets(overheadName,[155,145,145,145],[9,9,9,11],0);
       history.push(work); empty.tmDeltasByWorkout[id]={cycle:1,assignedWeek:week};
     }
   }
@@ -41,9 +43,27 @@ try {
   for(const session of program.sessions) for(let i=0;i<5;i++){
     const key=session.id+'_'+i, q=w.sbsPrescribe(key,3,current,w.sbsName(key));
     if(key===hack)continue;
-    if(i<2)assert.equal(q.load,formula(key,3,current),key+' unchanged');
+    if(key===overhead){
+      assert.equal(q.load,145,'normal progression holds the repeatable working weight, not Set 1');
+      assert.equal(w.sbsPrescribe(key,3,current,overheadName,{planned:true}).load,145,'planned view agrees');
+      continue;
+    }
+    if(i<2)assert.equal(q.load,Math.max(formula(key,3,current),130),key+' checks the prior four working sets');
     else assert.equal(q.load,55,key+' accessory unaffected');
   }
+  // No Week 1 training max: three complete matched repeats can fill the
+  // active field without manufacturing a TM or relying on the lighter opener.
+  const dead='sbs_s5_1', dn=w.sbsName(dead);
+  const noBase=JSON.parse(JSON.stringify(empty));
+  delete noBase.perLift[dead];
+  const ramp=JSON.parse(JSON.stringify(throughW2));
+  ramp[9].sets[dead]=sets(dn,[100,155,155,155],[11,11,11,13],0);
+  const rampReplay=w.sbsReplay(ramp,noBase);
+  assert.equal(w.sbsPrescribe(dead,3,rampReplay,dn).load,155);
+  assert.equal(rampReplay.lifts[dead],undefined,'no fabricated training max');
+  assert.equal(w.sbsPrescribe(dead,2,rampReplay,dn).load,null,'Week 2 calibration unchanged');
+  ramp[9].sets[dead][3].r=10;
+  assert.equal(w.sbsPrescribe(dead,3,w.sbsReplay(ramp,noBase),dn).load,null,'insufficient prior final-set evidence');
   function modifiedHistory(fn){
     const copied=JSON.parse(JSON.stringify(throughW2));
     fn(copied[8]);
@@ -85,6 +105,9 @@ try {
     assert.match(d.querySelector('#excard-'+hack).textContent,/Keeping last week’s proven working weight/);
   };
   assertPrefill();
+  assert.deepEqual(values('wi',overhead,4),['145','145','145','145'],'start-workout weights use the proven repeated load on a non-Hack lift');
+  assert.deepEqual(values('ri',overhead,4),['8','8','8','']);
+  assert.equal(field('ri',overhead,3).placeholder,'10');
   for(const [i,ex] of program.sessions[3].exercises.entries()){
     if(i===1)continue;
     const key='sbs_s4_'+i, q=w.sbsPrescribe(key,3,current,w.sbsName(key));

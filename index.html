@@ -6543,7 +6543,7 @@ function saveMeasurements(m) { LS.set('dcrgym_measurements', m); idbSet('dcrgym_
 // Schema-versioned, non-destructive, with rolling last-good backup.
 // History must survive every app update. Period.
 const SCHEMA_VERSION = 3;
-const APP_BUILD = '2026.12.16 · ota-53 · workout-guidance';
+const APP_BUILD = '2026.12.21 · ota-54 · working-load-guidance';
 const KG_TO_LB_CUTOFF_MS = 1788000000000; // Workouts before Sep 2026 were logged in kg; Sep 2026+ are already in lbs
 
 function hasLoggedWorkingSets(w) {
@@ -7184,20 +7184,23 @@ function sbsIdentifyEquipment(key,label){
   saveNow();rerenderCard(key);
 }
 
-// Keep the programmed Hack Squat load from dropping below a repeated working
-// load demonstrated last week on the same equipment. This is a recommendation
-// floor only: it never changes the wave, TM replay, or log.
-function sbsHackWorkingHold(key,week,p,name,wave,lift,{planned=false}={}){
-  if(key!=='sbs_s4_1'||normalizeEx(name)!=='hack squat'||!Number.isInteger(week)||week<2||
+// Keep a proven working load for the same lift and station when the next
+// wave asks for no more reps. Never change the training max, wave, or history.
+function sbsWorkingHold(key,week,p,name,wave,lift,{planned=false}={}){
+  const slot=sbsSlot(key);
+  const isHack=key==='sbs_s4_1'&&normalizeEx(name)==='hack squat';
+  // Preserve the established Week 1 calibration into Week 2 except for the
+  // existing Hack Squat safeguard. Apply the floor during regular progression.
+  if(!slot||!Number.isInteger(week)||week<(isHack?2:3)||
      wave.isDeload||(!planned&&(ST.editingWorkoutId||ST.isBackdated)))return null;
   const priorWave=sbsWaveFor(key,week-1);
   if(!priorWave||priorWave.isDeload||wave.normal>priorWave.normal||wave.target>priorWave.target)return null;
-  const record=(p.historyForWeek?.[week-1]||[]).find(w=>w.sessionId==='sbs_s4');
+  const record=(p.historyForWeek?.[week-1]||[]).find(w=>w.sessionId==='sbs_s'+slot.day);
   if(!record||record._sbsSkipped||record.partial||record._deleted||record._dupOf||
      record.isBackdated||record._sbsBackdated)return null;
   const journal=p.computed?.[record.id], end=Number(record.endTime||record.startTime);
   if(!journal||journal.week!==week-1||journal.backdated||journal.historyOnly||journal.duplicate||
-     !Number.isFinite(end)||end<=0||(lift.manual||[]).some(anchor=>Number(anchor.at)>end))return null;
+     !Number.isFinite(end)||end<=0||(lift?.manual||[]).some(anchor=>Number(anchor.at)>end))return null;
   // An explicitly different station is not interchangeable. Unlabeled logs can
   // only support the standard programmed setup, not a newly labeled station.
   const previousEquipment=normalizeEx(journal.equipment?.[key]||name);
@@ -7213,6 +7216,9 @@ function sbsHackWorkingHold(key,week,p,name,wave,lift,{planned=false}={}){
        !sbsSameExercise(set._name,name))return null;
     loads.push(w);
   }
+  // A single lower opening set followed by three full, equal working sets
+  // does not define the repeatable load. Otherwise use the repeated floor.
+  if(loads[0]<loads[1]&&loads.slice(1).every(w=>Math.abs(w-loads[1])<1e-6))return loads[1];
   const floor=Math.min(...loads);
   if(loads.filter(w=>Math.abs(w-floor)<1e-6).length<2)return null;
   return floor;
@@ -7229,9 +7235,9 @@ function sbsPrescribe(key,week,p,name,{planned=false}={}) {
       const advice = substituteAdvice(wave);
       return {...wave,load:advice.suggested,lift,backup:advice};
     }
-    if(!lift?.tmLb)return {...wave,load:null,lift,unseeded:true};
+    const hold=sbsWorkingHold(key,week,p,name,wave,lift,{planned});
+    if(!lift?.tmLb)return hold>0?{...wave,load:hold,lift,heldFromLastWeek:true}:{...wave,load:null,lift,unseeded:true};
     const formulaLoad=sbsWorkingWeight(lift.tmLb,wave.pct,normalizeEx(name).includes('dumbbell')?equip.increment:(lift.roundingIncrementLb??equip.increment),equip.floor);
-    const hold=sbsHackWorkingHold(key,week,p,name,wave,lift,{planned});
     return {...wave,load:hold>formulaLoad?hold:formulaLoad,lift,...(hold>formulaLoad?{heldFromLastWeek:true}:{})};
   }
   if(!sbsSameExercise(name,sbsName(key))){
