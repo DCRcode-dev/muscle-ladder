@@ -32,7 +32,7 @@ try {
   const src=JSON.stringify(history), onlyW1=history.slice(0,5), throughW2=history.slice(0,10), w2hack=throughW2[8];
   w.sbsSave(empty);w.saveHistory(history,{allowDrop:'test-fixture'});
   const one=w.sbsReplay(onlyW1,empty), two=w.sbsReplay(throughW2,empty), current=w.sbsReplay(history,empty);
-  for(const [p,week,expected,normal,target] of [[one,2,150,11,13],[two,3,160,10,12]]){
+  for(const [p,week,expected,normal,target] of [[one,2,150,11,13],[two,3,165,10,12]]){
     const q=w.sbsPrescribe(hack,week,p,name);
     assert.deepEqual([q.load,q.normal,q.target,q.heldFromLastWeek],[expected,normal,target,true]);
     assert.equal(q.lift.tmLb,170,'prescription floor does not change the cycle TM');
@@ -41,14 +41,14 @@ try {
   assert.deepEqual(Object.keys(two.computed[w2hack.id].perSlot),['sbs_s4_0'],'one rep in reserve must not cause a Hack Squat TM adjustment');
   const formula=(key,week,p)=>{const eq=w.sbsEquipment(w.sbsName(key)),wave=w.sbsWaveFor(key,week);return w.sbsWorkingWeight(p.lifts[key].tmLb,wave.pct,eq.increment,eq.floor);};
   for(const session of program.sessions) for(let i=0;i<5;i++){
-    const key=session.id+'_'+i, q=w.sbsPrescribe(key,3,current,w.sbsName(key));
+    const key=session.id+'_'+i, q=w.sbsPrescribe(key,3,two,w.sbsName(key));
     if(key===hack)continue;
     if(key===overhead){
-      assert.equal(q.load,145,'normal progression holds the repeatable working weight, not Set 1');
-      assert.equal(w.sbsPrescribe(key,3,current,overheadName,{planned:true}).load,145,'planned view agrees');
+      assert.equal(q.load,147.5,'normal progression builds on repeatable working weight, not Set 1');
+      assert.equal(w.sbsPrescribe(key,3,current,overheadName,{planned:true}).load,147.5,'planned view agrees');
       continue;
     }
-    if(i<2)assert.equal(q.load,Math.max(formula(key,3,current),130),key+' checks the prior four working sets');
+    if(i<2)assert.equal(q.load,Math.max(formula(key,3,current),135),key+' checks the prior four working sets');
     else assert.equal(q.load,55,key+' accessory unaffected');
   }
   // No Week 1 training max: three complete matched repeats can fill the
@@ -57,9 +57,10 @@ try {
   const noBase=JSON.parse(JSON.stringify(empty));
   delete noBase.perLift[dead];
   const ramp=JSON.parse(JSON.stringify(throughW2));
+  delete ramp[4].sets[dead]; // no matching deadlift in Week 1
   ramp[9].sets[dead]=sets(dn,[100,155,155,155],[11,11,11,13],0);
   const rampReplay=w.sbsReplay(ramp,noBase);
-  assert.equal(w.sbsPrescribe(dead,3,rampReplay,dn).load,155);
+  assert.equal(w.sbsPrescribe(dead,3,rampReplay,dn).load,160);
   assert.equal(rampReplay.lifts[dead],undefined,'no fabricated training max');
   assert.equal(w.sbsPrescribe(dead,2,rampReplay,dn).load,null,'Week 2 calibration unchanged');
   ramp[9].sets[dead][3].r=10;
@@ -77,7 +78,9 @@ try {
   // A top set may coexist with three repeats; it must not become the recommendation.
   {
     const p=w.sbsReplay(modifiedHistory(entry=>entry.sets[hack][0].w=240),empty);
-    assert.equal(w.sbsPrescribe(hack,3,p,name).load,160);
+    assert.equal(w.sbsPrescribe(hack,3,p,name).load,165);
+    const trial=w.sbsReplay(modifiedHistory(entry=>{entry.sets[hack][0].w=240;entry.sets[hack][0].r=5}),empty);
+    assert.equal(w.sbsPrescribe(hack,3,trial,name).load,165,'first calibration attempt does not erase three successful repeats');
   }
   expectNoHold(modifiedHistory(entry=>entry.sets[hack]=sets(name,[170,180,190,200],[12,12,12,13],1)),'no stable repeated weight');
   expectNoHold(modifiedHistory(entry=>entry.sets[hack][3].r=12),'prior final-set target missed');
@@ -91,21 +94,21 @@ try {
   expectNoHold(throughW2,'different station', {...empty,tmDeltasByWorkout:{...empty.tmDeltasByWorkout,[w2hack.id]:{cycle:1,assignedWeek:2,equipment:{[hack]:'Another station'}}}});
   expectNoHold(throughW2,'intentional training max change takes precedence', {...empty,perLift:{...empty.perLift,[hack]:{...empty.perLift[hack],manual:[{at:999999,tm:160,mult:1,floor:0}]}}});
   assert.equal(w.sbsPrescribe(hack,7,two,name).load,formula(hack,7,two),'deload stays exactly on formula');
-  assert.equal(w.sbsPrescribe(hack,4,{...two,historyForWeek:{3:[{...w2hack}]},computed:{...two.computed,[w2hack.id]:{...two.computed[w2hack.id],week:3}}},name).load,formula(hack,4,two),'higher reps never carry an older floor');
+  assert.equal(w.sbsPrescribe(hack,4,{...two,historyForWeek:{3:[{...w2hack}]},computed:{...two.computed,[w2hack.id]:{...two.computed[w2hack.id],week:3}}},name).load,155,'lighter wave scales a proven load down rather than discarding its evidence');
 
   assert.equal(current.week,3);assert.equal(current.day,4);
   w.beginWorkout('sbs','sbs_s4');w.renderWorkout();
   const field=(name,key,i)=>d.getElementById(name+'-'+key+'-'+i);
   const values=(name,key,n)=>Array.from({length:n},(_,i)=>field(name,key,i).value);
   const assertPrefill=()=>{
-    assert.deepEqual(values('wi',hack,4),['160','160','160','160']);
+    assert.deepEqual(values('wi',hack,4),['165','165','165','165']);
     assert.deepEqual(values('ri',hack,4),['10','10','10','']);
     assert.equal(field('ri',hack,3).placeholder,'12');
     assert.match(d.querySelector('#excard-'+hack).textContent,/Set 4 target · 12 reps/);
-    assert.match(d.querySelector('#excard-'+hack).textContent,/Keeping last week’s proven working weight/);
+    assert.match(d.querySelector('#excard-'+hack).textContent,/Based on your last proven working sets and the current wave/);
   };
   assertPrefill();
-  assert.deepEqual(values('wi',overhead,4),['145','145','145','145'],'start-workout weights use the proven repeated load on a non-Hack lift');
+  assert.deepEqual(values('wi',overhead,4),['147.5','147.5','147.5','147.5'],'start-workout weights use the proven repeated load on a non-Hack lift');
   assert.deepEqual(values('ri',overhead,4),['8','8','8','']);
   assert.equal(field('ri',overhead,3).placeholder,'10');
   for(const [i,ex] of program.sessions[3].exercises.entries()){
@@ -119,7 +122,7 @@ try {
   w.renderWorkout();assertPrefill();
   field('wi',hack,0).value='145';w.markDraft(hack,0);w.renderWorkout();
   assert.equal(field('wi',hack,0).value,'145','manual draft remains authoritative');
-  assert.equal(field('wi',hack,1).value,'160');
+  assert.equal(field('wi',hack,1).value,'165');
   assert.equal(JSON.stringify(history),src,'fixture source unchanged');
   assert.deepEqual(errors,[]);
   console.log('PASS Hack Squat holds, capacity vs TM, equipment/safety boundaries, all 25 program slots, actual active editor inputs and draft rerender.');
