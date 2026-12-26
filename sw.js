@@ -1,5 +1,5 @@
 
-const CACHE = 'dcr-gym-v67';
+const CACHE = 'dcr-gym-v68';
 const ASSETS = ['./index.html', './fitbit-overlay.js', './manifest.json', './Resources/icon-192.png', './Resources/icon-512.png', './Resources/apple-touch-icon.png', './Resources/icon-maskable-192.png', './Resources/icon-maskable-512.png', './Resources/favicon-32.png'];
 
 self.addEventListener('install', e => {
