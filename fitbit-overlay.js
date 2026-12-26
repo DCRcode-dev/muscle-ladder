@@ -389,20 +389,6 @@
     `;
   }
 
-  function renderConnectPrompt() {
-    return `
-      <div id="fitbit-overlay" style="margin:16px auto;max-width:360px;background:var(--surface-card);border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow);text-align:center;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:12px;">Connect Fitbit</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5;">
-          Connect your Fitbit account to see recovery scores, heart rate zones, sleep analysis, and activity data after each workout.
-        </div>
-        <button onclick="FitbitOverlay.connect()" style="background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer;">
-          Connect Fitbit
-        </button>
-      </div>
-    `;
-  }
-
   // ── Main Entry Point ───────────────────────────────────────
   async function renderFitbitOverlay() {
     const finishScreen = document.getElementById('finish-screen');
@@ -410,16 +396,17 @@
 
     const disclosure = finishScreen.querySelector('#pv-finish-wearable');
     const target = disclosure?.querySelector('#pv-finish-wearable-content') || finishScreen;
-    if (disclosure) disclosure.hidden = false;
-
-    // Remove existing overlay if any
+    // Remove an old overlay before deciding whether this session has Fitbit data.
     const existing = document.getElementById('fitbit-overlay');
     if (existing) existing.remove();
 
+    // The post-workout summary is for results, not a connection promotion.
+    // The existing connect control remains available in Fitbit settings.
     if (!TokenStore.isConnected()) {
-      target.insertAdjacentHTML('beforeend', renderConnectPrompt());
+      if (disclosure) disclosure.hidden = true;
       return;
     }
+    if (disclosure) disclosure.hidden = false;
 
     // Show loading state
     target.insertAdjacentHTML('beforeend', `
